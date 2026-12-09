@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THERMOSENSE — Dashboard WebSocket Real-Time (Kelompok 11)</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #111b2e;
+      --panel-alt: #16233b;
+      --border: #243554;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --blue: #38bdf8;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #162442, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px;
+    }
+    .brand h1 { font-size: 1.35rem; letter-spacing: 0.3px; }
+    .brand p { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px;
+      border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      background: rgba(56, 189, 248, 0.14); color: var(--blue); border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.14); color: var(--green); border-color: rgba(34, 197, 94, 0.35); }
+    .badge.err { background: rgba(239, 68, 68, 0.14); color: var(--red); border-color: rgba(239, 68, 68, 0.35); }
+    .badge.warn { background: rgba(245, 158, 11, 0.14); color: var(--amber); border-color: rgba(245, 158, 11, 0.35); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    a.nav-btn {
+      text-decoration: none; color: var(--text); background: var(--panel-alt);
+      border: 1px solid var(--border); padding: 7px 13px; border-radius: 8px; font-size: 0.84rem; font-weight: 600;
+    }
+    a.nav-btn:hover { border-color: var(--blue); color: var(--blue); }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px;
+    }
+    .card-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.6px; }
+    .card-value { font-size: 2rem; font-weight: 700; margin: 8px 0 4px; }
+    .card-sub { color: var(--muted); font-size: 0.84rem; }
+
+    .section-title { font-size: 1rem; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    button {
+      cursor: pointer; border: none; border-radius: 10px; padding: 11px 18px;
+      font-size: 0.92rem; font-weight: 700; transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-on { background: var(--green); color: #052e16; }
+    .btn-off { background: var(--red); color: #fff; }
+    .btn-toggle { background: var(--blue); color: #082f49; }
+    .btn-warn { background: var(--amber); color: #451a03; }
+    .btn-ghost { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); }
+
+    .guard-box {
+      margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--panel-alt);
+    }
+    .guard-box.locked {
+      background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.5);
+    }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+    .stat-mini { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .stat-mini .k { font-size: 0.75rem; color: var(--muted); }
+    .stat-mini .v { font-size: 1.05rem; font-weight: 700; margin-top: 3px; }
+
+    .log-box {
+      background: #070c16; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; height: 260px; overflow-y: auto; font-family: Consolas, monospace; font-size: 0.82rem;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .log-line { padding: 6px 8px; border-radius: 6px; background: rgba(255,255,255,0.03); border-left: 3px solid var(--blue); }
+    .log-line.push { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.08); }
+    .log-line.ack { border-left-color: var(--green); background: rgba(34, 197, 94, 0.08); }
+    .log-line.guard { border-left-color: var(--red); background: rgba(239, 68, 68, 0.12); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; background: var(--panel-alt); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>THERMOSENSE — Greenhouse WebSocket Dashboard (Kelompok 11)</h1>
+        <p>Komunikasi Full-Duplex Instan via FastAPI WebSocket (Tanpa Polling Ulang) + Fitur C6</p>
+      </div>
+      <div class="header-actions">
+        <span id="wsBadge" class="badge warn"><span class="dot"></span>Menghubungkan WS...</span>
+        <span id="deviceBadge" class="badge">Edge Device: 0 terhubung</span>
+        <a class="nav-btn" href="/docs" target="_blank">Swagger UI (/docs)</a>
+        <a class="nav-btn" href="/api/v1/stats" target="_blank">GET /api/v1/stats</a>
+      </div>
+    </header>
+
+    <section class="grid-4">
+      <div class="card">
+        <div class="card-label">Kelembapan Tanah (ADC1 GPIO 34)</div>
+        <div id="valSoil" class="card-value">-- %</div>
+        <div id="subSoil" class="card-sub">ADC: -- | Tegangan: -- mV</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Suhu Udara (DHT22 GPIO 4)</div>
+        <div id="valTemp" class="card-value">-- °C</div>
+        <div id="subFan" class="card-sub">Kipas PWM (GPIO 18): -- %</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Kelembapan Udara (DHT22)</div>
+        <div id="valHum" class="card-value">-- %RH</div>
+        <div id="subSeq" class="card-sub">Paket #-- | Mode: --</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Status Relai Pompa (GPIO 26)</div>
+        <div id="valPump" class="card-value">OFF</div>
+        <div id="subPump" class="card-sub">Transisi Relai: 0 | Fault: NONE</div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="section-title">
+          <span>Kendali Pompa Instan ([WS-PUSH] + ACK)</span>
+          <span class="badge">Zero Polling</span>
+        </div>
+        <p style="font-size:0.86rem;color:var(--muted);">
+          Klik tombol di bawah untuk mengirim frame WebSocket ke FastAPI. Server langsung memicu
+          <code>[WS-PUSH]</code> dan mengembalikan <code>ACK</code> tanpa polling HTTP ulang.
+        </p>
+        <div class="btn-row">
+          <button class="btn-on" onclick="sendPumpCommand(true)">HIDUPKAN POMPA (ON)</button>
+          <button class="btn-off" onclick="sendPumpCommand(false)">MATIKAN POMPA (OFF)</button>
+          <button class="btn-toggle" onclick="sendPumpCommand(!currentPumpOn)">TOGGLE POMPA</button>
+        </div>
+
+        <div id="guardBox" class="guard-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong>Fitur C6: Auto-Flood Guard (Ambang &ge; 80%)</strong>
+            <span id="guardBadge" class="badge ok">AMAN</span>
+          </div>
+          <p id="guardReason" style="font-size:0.84rem;color:var(--muted);margin-top:6px;">
+            Normal - Kelembapan tanah dalam batas aman.
+          </p>
+          <div class="btn-row" style="margin-top:10px;">
+            <button class="btn-warn" onclick="resetFloodGuard()">Reset Auto-Flood Guard</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-mini">
+            <div class="k">Total Paket Masuk</div>
+            <div id="statPackets" class="v">0</div>
+          </div>
+          <div class="stat-mini">
+            <div class="k">[WS-PUSH] / ACK</div>
+            <div id="statWs" class="v">0 / 0</div>
+          </div>
+          <div class="stat-mini">
+            <div class="k">Flood Guard Trigger</div>
+            <div id="statFlood" class="v">0 (Blok ON: 0)</div>
+          </div>
+          <div class="stat-mini">
+            <div class="k">Soil Min / Avg / Max</div>
+            <div id="statSoilSummary" class="v">-- / -- / --</div>
+          </div>
+          <div class="stat-mini">
+            <div class="k">Temp Min / Avg / Max</div>
+            <div id="statTempSummary" class="v">-- / -- / --</div>
+          </div>
+          <div class="stat-mini">
+            <div class="k">Hum Min / Avg / Max</div>
+            <div id="statHumSummary" class="v">-- / -- / --</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Log Real-Time WebSocket ([WS-PUSH] &amp; ACK)</span>
+          <button class="btn-ghost" style="padding:5px 10px;font-size:0.78rem;" onclick="clearLogs()">Bersihkan Log</button>
+        </div>
+        <div id="wsLog" class="log-box"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-title">
+        <span>Data Live Tabel 3.1 (Diterima via WebSocket Text Frame)</span>
+        <span style="font-size:0.82rem;color:var(--muted);">10 Paket Terbaru</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>seq</th>
+              <th>device_id</th>
+              <th>adc_raw</th>
+              <th>soil_mv_avg</th>
+              <th>soil_pct (%)</th>
+              <th>temp_c (°C)</th>
+              <th>air_hum_pct (%)</th>
+              <th>pump_on</th>
+              <th>relay_switches</th>
+              <th>fan_pwm_pct (%)</th>
+              <th>ctrl_mode</th>
+              <th>fault</th>
+            </tr>
+          </thead>
+          <tbody id="tabelBody">
+            <tr><td colspan="12" style="color:var(--muted);text-align:center;">Menunggu data telemetri pertama via POST /api/v1/telemetry...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let ws = null;
+    let currentPumpOn = false;
+    const cmdTimestamps = new Map();
+    const recentRows = [];
+
+    function appendLog(text, kind = "info") {
+      const box = document.getElementById("wsLog");
+      const line = document.createElement("div");
+      line.className = `log-line ${kind}`;
+      const timeStr = new Date().toLocaleTimeString("id-ID", { hour12: false });
+      line.textContent = `[${timeStr}] ${text}`;
+      box.prepend(line);
+      while (box.children.length > 60) {
+        box.removeChild(box.lastChild);
+      }
+    }
+
+    function clearLogs() {
+      document.getElementById("wsLog").innerHTML = "";
+    }
+
+    function fmtMetric(m, unit = "") {
+      if (!m || m.avg === null || m.avg === undefined) return "-- / -- / --";
+      return `${m.min}${unit} / ${m.avg}${unit} / ${m.max}${unit}`;
+    }
+
+    function applyRow(row) {
+      if (!row) return;
+      document.getElementById("valSoil").textContent = `${Number(row.soil_pct).toFixed(1)} %`;
+      document.getElementById("subSoil").textContent = `ADC: ${row.adc_raw} | Tegangan: ${row.soil_mv_avg} mV`;
+      document.getElementById("valTemp").textContent = `${Number(row.temp_c).toFixed(1)} °C`;
+      document.getElementById("subFan").textContent = `Kipas PWM (GPIO 18): ${Number(row.fan_pwm_pct).toFixed(1)} %`;
+      document.getElementById("valHum").textContent = `${Number(row.air_hum_pct).toFixed(1)} %RH`;
+      document.getElementById("subSeq").textContent = `Paket #${row.seq} | Mode: ${row.ctrl_mode}`;
+      applyPumpState(row.pump_on, row.relay_switches, row.fault);
+
+      recentRows.unshift(row);
+      if (recentRows.length > 10) recentRows.pop();
+      renderTable();
+    }
+
+    function applyPumpState(pumpOn, switches, fault) {
+      currentPumpOn = Boolean(pumpOn);
+      const el = document.getElementById("valPump");
+      el.textContent = currentPumpOn ? "ON (HIDUP)" : "OFF (MATI)";
+      el.style.color = currentPumpOn ? "var(--green)" : "var(--red)";
+      document.getElementById("subPump").textContent =
+        `Transisi Relai: ${switches ?? 0} | Fault: ${fault ?? "NONE"}`;
+    }
+
+    function applyStats(stats) {
+      if (!stats) return;
+      document.getElementById("statPackets").textContent = stats.total_telemetry_received;
+      document.getElementById("statWs").textContent = `${stats.ws_push_sent} / ${stats.ws_ack_received}`;
+      document.getElementById("deviceBadge").textContent = `Edge Device: ${stats.active_ws_devices} terhubung`;
+      document.getElementById("statSoilSummary").textContent = fmtMetric(stats.soil_pct_stats, "%");
+      document.getElementById("statTempSummary").textContent = fmtMetric(stats.temp_c_stats, "°");
+      document.getElementById("statHumSummary").textContent = fmtMetric(stats.air_hum_pct_stats, "%");
+
+      applyPumpState(stats.current_pump_on, stats.total_relay_switches, stats.current_fault);
+
+      const g = stats.auto_flood_guard;
+      if (g) {
+        const box = document.getElementById("guardBox");
+        const badge = document.getElementById("guardBadge");
+        document.getElementById("statFlood").textContent = `${g.trigger_count} (Blok ON: ${g.blocked_manual_on_count})`;
+        document.getElementById("guardReason").textContent = g.reason;
+        if (g.is_locked) {
+          box.classList.add("locked");
+          badge.className = "badge err";
+          badge.textContent = "TERKUNCI (BANJIR)";
+        } else {
+          box.classList.remove("locked");
+          badge.className = "badge ok";
+          badge.textContent = "AMAN";
+        }
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("tabelBody");
+      if (!recentRows.length) return;
+      tbody.innerHTML = recentRows.map(r => `
+        <tr>
+          <td>${r.seq}</td>
+          <td>${r.device_id}</td>
+          <td>${r.adc_raw}</td>
+          <td>${r.soil_mv_avg}</td>
+          <td><strong>${Number(r.soil_pct).toFixed(1)}</strong></td>
+          <td>${Number(r.temp_c).toFixed(1)}</td>
+          <td>${Number(r.air_hum_pct).toFixed(1)}</td>
+          <td style="color:${r.pump_on ? 'var(--green)' : 'var(--red)'};font-weight:700;">${r.pump_on ? 'ON' : 'OFF'}</td>
+          <td>${r.relay_switches}</td>
+          <td>${Number(r.fan_pwm_pct).toFixed(1)}</td>
+          <td>${r.ctrl_mode}</td>
+          <td>${r.fault}</td>
+        </tr>
+      `).join("");
+    }
+
+    function connectWebSocket() {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      const wsUrl = `${proto}://${location.host}/ws/dashboard`;
+      const badge = document.getElementById("wsBadge");
+
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        badge.className = "badge ok";
+        badge.innerHTML = '<span class="dot"></span>WS Terhubung (HTTP 101)';
+        appendLog(`WebSocket terhubung ke ${wsUrl} (HTTP 101 Switching Protocols)`);
+      };
+
+      ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+
+        if (msg.type === "SNAPSHOT") {
+          if (msg.tabel_3_1) applyRow(msg.tabel_3_1);
+          if (msg.stats) applyStats(msg.stats);
+          appendLog(msg.message || "Snapshot awal diterima.");
+        } else if (msg.type === "TELEMETRY_UPDATE") {
+          applyRow(msg.tabel_3_1);
+          applyStats(msg.stats);
+          if (msg.auto_flood_guard_triggered) {
+            appendLog(msg.guard_message, "guard");
+          }
+        } else if (msg.type === "WS_PUSH") {
+          appendLog(`${msg.message} (cmd_id=${msg.cmd_id})`, msg.auto_flood_blocked ? "guard" : "push");
+          applyPumpState(msg.pump_on, null, msg.fault);
+        } else if (msg.type === "ACK") {
+          const startedAt = cmdTimestamps.get(msg.cmd_id);
+          const latency = startedAt ? ` (${(performance.now() - startedAt).toFixed(1)} ms)` : "";
+          cmdTimestamps.delete(msg.cmd_id);
+          appendLog(`${msg.message} | dari=${msg.ack_from}${latency}`, msg.status === "OK" ? "ack" : "guard");
+          if (msg.stats) applyStats(msg.stats);
+        } else if (msg.type === "FLOOD_GUARD_RESET") {
+          appendLog(msg.message, "ack");
+          if (msg.stats) applyStats(msg.stats);
+        } else if (msg.type === "DEVICE_STATUS") {
+          document.getElementById("deviceBadge").textContent = `Edge Device: ${msg.active_ws_devices} terhubung`;
+          appendLog(`Device ${msg.device_id} ${msg.connected ? "ONLINE (HTTP 101)" : "OFFLINE"}`);
+        }
+      };
+
+      ws.onclose = () => {
+        badge.className = "badge err";
+        badge.innerHTML = '<span class="dot"></span>WS Terputus - Menyambung ulang...';
+        appendLog("Koneksi WebSocket terputus, mencoba reconnect...", "guard");
+        setTimeout(connectWebSocket, 2000);
+      };
+    }
+
+    function sendPumpCommand(pumpOn) {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        appendLog("WebSocket belum terhubung!", "guard");
+        return;
+      }
+      const cmdId = "cmd-" + Date.now();
+      cmdTimestamps.set(cmdId, performance.now());
+      ws.send(JSON.stringify({
+        type: "PUMP_CONTROL",
+        cmd_id: cmdId,
+        device_id: "esp32-kopi-gh01",
+        pump_on: pumpOn
+      }));
+    }
+
+    function resetFloodGuard() {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      ws.send(JSON.stringify({ type: "RESET_FLOOD_GUARD" }));
+    }
+
+    connectWebSocket();
+  </script>
+</body>
+</html>

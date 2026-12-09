@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Laporan Praktikum IoT — Lab-04 FastAPI, WebSocket & Wireshark (Kelompok 11)</title>
+  <style>
+    @page { size: A4; margin: 1.8cm 2cm; }
+    body {
+      font-family: Arial, "Helvetica Neue", sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.5;
+      color: #111827;
+      background: #ffffff;
+      max-width: 900px;
+      margin: 24px auto;
+      padding: 0 20px;
+    }
+    h1 { font-size: 15pt; margin-bottom: 4px; color: #0f172a; }
+    h2 { font-size: 12.5pt; margin-top: 20px; border-bottom: 2px solid #cbd5e1; padding-bottom: 4px; color: #0f172a; }
+    h3 { font-size: 11pt; margin-top: 14px; color: #1e293b; }
+    .meta { color: #475569; margin-bottom: 16px; font-size: 10pt; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 9.5pt; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+    th { background-color: #f1f5f9; font-weight: bold; }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-family: Consolas, monospace;
+      font-size: 9pt;
+      overflow-x: auto;
+    }
+    code {
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: Consolas, monospace;
+      font-size: 9.2pt;
+    }
+    .pass { color: #15803d; font-weight: bold; }
+    @media print {
+      body { margin: 0; padding: 0; max-width: none; }
+      h2 { page-break-after: avoid; }
+      table, pre { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <h1>LAPORAN PRAKTIKUM TEKNOLOGI IOT — LAB-04</h1>
+  <div class="meta">
+    <strong>Topik:</strong> Backend FastAPI, Validasi Pydantic, WebSocket Real-Time ([WS-PUSH] + ACK), Wireshark, &amp; Fitur C6<br />
+    <strong>Program Studi:</strong> S1 Informatika — Fakultas Teknik Universitas Bengkulu | <strong>Kelompok:</strong> 11
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>No</th><th>Nama Anggota</th><th>NPM</th><th>Peran &amp; Kontribusi</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>Azka Fathiya</td><td>G1A024004</td><td>Backend REST API FastAPI, Skema Pydantic (201/422), &amp; Uji Swagger UI</td></tr>
+      <tr><td>2</td><td>Naifah Amanda Noveni</td><td>G1A024017</td><td>WebSocket Hub ([WS-PUSH] + ACK) &amp; Fitur C6 (GET /api/v1/stats &amp; Auto-Flood Guard)</td></tr>
+      <tr><td>3</td><td>Atikah Putri Utami</td><td>G1A024027</td><td>Dashboard Web Real-Time Zero-Polling &amp; Pengujian Otomatis (pytest)</td></tr>
+      <tr><td>4</td><td>Aulia Afdhal Hafidzah</td><td>G1A024029</td><td>Simulator Edge Gateway (gateway_sim.py), Tangkapan Wireshark, &amp; Dokumentasi</td></tr>
+    </tbody>
+  </table>
+
+  <h2>1. Pendahuluan &amp; Arsitektur Sistem</h2>
+  <p>
+    Praktikum Lab-04 mengintegrasikan sistem monitoring &amp; kendali greenhouse kopi <strong>THERMOSENSE</strong> dengan
+    server backend <strong>FastAPI</strong> (<code>backend-api/app/main.py</code>), validasi data <strong>Pydantic v2</strong>
+    (<code>backend-api/app/schemas.py</code>), saluran komunikasi penuh dua arah <strong>WebSocket</strong> (<code>/ws/dashboard</code> &amp;
+    <code>/ws/device/{device_id}</code>), serta simulator Edge Gateway (<code>edge-gateway/gateway_sim.py</code>).
+  </p>
+
+  <h2>2. Hasil Pengamatan (Tabel 3.1, Swagger UI, Wireshark &amp; C6)</h2>
+  <h3>2.1 Tabel 3.1 — Payload Telemetri HTTP POST &amp; WebSocket Text Frame</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>seq</th><th>adc_raw</th><th>soil_mv_avg</th><th>soil_pct (%)</th><th>temp_c (°C)</th>
+        <th>air_hum_pct (%)</th><th>pump_on</th><th>relay_switches</th><th>fan_pwm_pct (%)</th><th>ctrl_mode</th><th>fault</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>2673</td><td>2154</td><td>32.0</td><td>31.0</td><td>68.0</td><td>true</td><td>1</td><td>30.0</td><td>HYSTERESIS</td><td>NONE</td></tr>
+      <tr><td>2</td><td>2325</td><td>1875</td><td>45.0</td><td>31.5</td><td>68.0</td><td>true</td><td>1</td><td>35.0</td><td>HYSTERESIS</td><td>NONE</td></tr>
+      <tr><td>3</td><td>2069</td><td>1669</td><td>63.3</td><td>32.1</td><td>67.4</td><td>false</td><td>2</td><td>41.0</td><td>HYSTERESIS</td><td>NONE</td></tr>
+      <tr><td>4</td><td>1400</td><td>1250</td><td>86.0</td><td>30.0</td><td>75.0</td><td>false (diputus)</td><td>3</td><td>20.0</td><td>AUTO_FLOOD_GUARD</td><td>AUTO_FLOOD_GUARD</td></tr>
+    </tbody>
+  </table>
+
+  <h3>2.2 Uji Validasi Swagger UI (201 Valid vs 422 Invalid Pydantic)</h3>
+  <table>
+    <thead>
+      <tr><th>Kasus Uji</th><th>Input Payload</th><th>Kode HTTP</th><th>Hasil</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Payload Sensor Valid</td><td><code>soil_pct=45.0, temp_c=31.5, air_hum_pct=68.0</code></td><td><code>201 Created</code></td><td class="pass">LULUS</td></tr>
+      <tr><td>Kelembapan Melebihi Batas</td><td><code>soil_pct=150.0</code> (&gt; 100.0)</td><td><code>422 Unprocessable Entity</code></td><td class="pass">LULUS</td></tr>
+      <tr><td>Suhu Melebihi Batas</td><td><code>temp_c=120.0</code> (&gt; 85.0)</td><td><code>422 Unprocessable Entity</code></td><td class="pass">LULUS</td></tr>
+      <tr><td>Field Wajib Hilang</td><td>Hapus key <code>soil_pct</code></td><td><code>422 Unprocessable Entity</code></td><td class="pass">LULUS</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. Analisis Taksonomi Bloom (C1 – C6)</h2>
+  <p><strong>C1 (Mengingat) — HTTP 101 Switching Protocols:</strong> WebSocket memulai sesi lewat HTTP/1.1 Upgrade Handshake (<code>Upgrade: websocket</code>, <code>Sec-WebSocket-Key</code>). Server merespons <code>101 Switching Protocols</code> untuk mengalihkan soket TCP menjadi saluran full-duplex persisten.</p>
+  <p><strong>C2 (Memahami) — Pydantic 201 vs 422:</strong> Model <code>TelemetryIn</code> menetapkan batasan domain fisik (<code>soil_pct</code> 0..100, <code>temp_c</code> -40..85, <code>adc_raw</code> 0..4095). Data valid disimpan (<code>201 Created</code>); data melanggar skema otomatis ditolak (<code>422</code>).</p>
+  <p><strong>C3 (Menerapkan) — [WS-PUSH] + ACK &amp; Filter Wireshark:</strong> Tombol pompa di Dashboard Web mengirim frame <code>PUMP_CONTROL</code> lewat WebSocket, server mengirim <code>[WS-PUSH]</code> ke <code>edge-gateway</code>, dan gateway membalas <code>ACK</code> secara instan. Pada Wireshark (<em>Npcap Loopback Adapter</em>), paket diamati dengan filter <code>tcp.port == 8000 and (http or websocket)</code>.</p>
+  <p><strong>C4 (Menganalisis) — Zero-Polling vs Short Polling:</strong> WebSocket memangkas overhead header HTTP berulang (framing hanya 2–6 byte per pesan) serta menurunkan latensi perintah pompa ke orde milidetik tanpa menunggu siklus polling berikutnya.</p>
+  <p><strong>C5 (Mengevaluasi) — Histeresis Auto-Flood Guard &amp; ACK:</strong> Ambang kunci <code>&gt;= 80%</code> dan pemulihan <code>&lt; 70%</code> mencegah osilasi status pengaman akibat derau sensor, sedangkan <code>ACK</code> memastikan perintah aktuator benar-benar dieksekusi perangkat.</p>
+  <p><strong>C6 (Mencipta) — Implementasi <code>GET /api/v1/stats</code> &amp; <code>Auto-Flood Guard</code>:</strong> Endpoint statistik mengagregasi metrik Min/Max/Avg dan status guard secara real-time, sementara Auto-Flood Guard memutus paksa pompa via <code>[WS-PUSH]</code> dan memblokir tombol ON saat kondisi banjir terdeteksi.</p>
+
+  <h2>4. Bukti Verifikasi Pengujian Otomatis &amp; Live Server</h2>
+  <pre>============================= test session starts =============================
+tests/test_api.py::test_telemetry_201_valid_and_422_invalid_pydantic PASSED [ 25%]
+tests/test_api.py::test_websocket_dashboard_ws_push_and_ack_without_polling PASSED [ 50%]
+tests/test_api.py::test_websocket_device_relay_ws_push_and_ack PASSED    [ 75%]
+tests/test_api.py::test_c6_stats_and_auto_flood_guard PASSED             [100%]
+======================== 4 passed, 1 warning in 0.61s =========================
+
+DOCS: 200 HTML: 200 VALID_201: 201 INVALID_422: 422
+WS_SNAP: SNAPSHOT DEV_PUSH: [WS-PUSH] DASH_M1: [WS-PUSH] DASH_M2: ACK
+FLOOD_GUARD_TRIGGERED: True STATS_CODE: 200 GUARD_LOCKED: True</pre>
+
+  <h2>5. Ceklis Evaluasi Kelulusan</h2>
+  <table>
+    <thead>
+      <tr><th>No</th><th>Indikator Penilaian Praktikum</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>Server FastAPI berjalan stabil; uji Swagger UI mengembalikan kode 201 (valid) dan 422 (invalid Pydantic).</td><td class="pass">&#9745; Lulus</td></tr>
+      <tr><td>2</td><td>Tangkapan paket Wireshark memperlihatkan HTTP 101, HTTP POST, dan WebSocket Text Frame lengkap dengan data Tabel 3.1.</td><td class="pass">&#9745; Lulus</td></tr>
+      <tr><td>3</td><td>Kendali tombol pompa di Dashboard Web langsung memicu [WS-PUSH] + ACK secara instan tanpa polling ulang.</td><td class="pass">&#9745; Lulus</td></tr>
+      <tr><td>4</td><td>Fitur tambahan C6 (GET /api/v1/stats &amp; Auto-Flood Guard) berfungsi dan telah di-push ke cabang Git kelompok (<code>feat/lab04-fastapi-websocket</code>).</td><td class="pass">&#9745; Lulus</td></tr>
+    </tbody>
+  </table>
+</body>
+</html>

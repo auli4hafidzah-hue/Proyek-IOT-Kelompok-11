@@ -1,4 +1,4 @@
-# LAPORAN PRAKTIKUM SISTEM IOT — MINGGU KE-5 (LAB-05)
+# LAPORAN PRAKTIKUM SISTEM IOT — MINGGU KE-7 (LAB-05)
 ## Arsitektur CoAP Multi-Kontainer, Resource Discovery (`/.well-known/core`), Observe (RFC 7641), Emulasi Jaringan `tc netem`, & Analisis P50/P95 RTT
 **Mata Kuliah:** Teknologi Internet of Things (IoT)  
 **Program Studi:** S1 Informatika — Fakultas Teknik Universitas Bengkulu  
@@ -23,7 +23,7 @@ Seluruh layanan Lab-5 diorkestrasi dalam jaringan bridge `lab5-net` melalui [`do
 | Kontainer | Port / Protokol | Fungsi Utama |
 |---|---|---|
 | `lab5-coap-server` | `5683/udp` | Server CoAP menyediakan `/.well-known/core`, `/sensor/temp`, `/sensor/humidity`, `/sensor/battery` (C6), dan `/actuator/siren`. |
-| `lab5-coap-observer` | UDP Client | Melakukan discovery, berlangganan **Observe** (`/sensor/temp`, `/actuator/siren`), dan memicu `PUT /actuator/siren` otomatis saat suhu tinggi. |
+| `lab5-coap-observer` | UDP Client | Melakukan discovery, berlangganan **Observe** (`/sensor/temp`, `/sensor/siren`), dan memicu `PUT /actuator/siren` otomatis saat suhu tinggi. |
 | `lab5-coap-bridge` | `5050/tcp` | Bridge CoAP-to-HTTP & Web Monitor untuk inspeksi status kontainer, uji discovery/siren, dan stream Observe. |
 | `lab5-coap-tester` | `NET_ADMIN` | Runner uji otomatis CoAP, skrip eksperimen `tc netem` (`run_tc_netem_lab5.sh`), dan generator grafik C3 (`analyze_lab5_c3.py`). |
 
@@ -43,7 +43,7 @@ Seluruh layanan Lab-5 diorkestrasi dalam jaringan bridge `lab5-net` melalui [`do
 4. **Resource Baru C6 (`GET /sensor/battery`):**  
    Terdaftar di `/.well-known/core` dan mengembalikan status daya node:
    ```json
-   {"device_id":"thermosense-coap-01","battery_pct":98.4,"voltage_v":4.19,"low_battery":false,"unit":"%","seq":1}
+   {"device_id":"thermosense-coap-01","battery_pct":98.5,"voltage_v":4.18,"low_battery":false,"unit":"%","seq":0}
    ```
 
 ---
@@ -64,7 +64,7 @@ Skrip [`run_tc_netem_lab5.sh`](../docker/lab05/run_tc_netem_lab5.sh) menjalankan
 
 ---
 
-## 4. Ceklis Kelulusan Lab-5
+## 4. Ceklis Kelulusan Lab-5 (Minggu ke-7)
 | No. | Indikator Penilaian Lab-5 | Status |
 |:---:|---|:---:|
 | 1 | Empat kontainer Lab-5 disiapkan & uji `/.well-known/core`, `PUT /actuator/siren`, dan `Observe` berjalan tanpa galat. | **LULUS** |

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Laporan Progres Integrasi Backend THERMOSENSE</title>
+<style>
+@page { size: A4; margin: 17mm 18mm 18mm; @bottom-right { content: "THERMOSENSE  |  Halaman " counter(page); color:#64748b; font:9pt Arial,sans-serif; } }
+* { box-sizing:border-box }
+body { margin:0; color:#1e293b; font:10.5pt/1.55 Arial,"Helvetica Neue",sans-serif; }
+.top { border-top:8px solid #13734d; padding-top:18px; }
+.eyebrow { color:#13734d; font-size:9pt; font-weight:bold; letter-spacing:1.6px; text-transform:uppercase; }
+h1 { color:#102f26; font-size:25pt; line-height:1.16; margin:8px 0 7px; }
+.subtitle { color:#52645d; font-size:12pt; margin:0 0 18px; }
+.meta { border-collapse:collapse; width:100%; margin:12px 0 20px; }
+.meta td { border-bottom:1px solid #dce7e1; padding:6px 8px; vertical-align:top; }
+.meta td:first-child { color:#52645d; font-weight:bold; width:150px; }
+h2 { color:#13734d; font-size:15pt; margin:24px 0 8px; padding-bottom:5px; border-bottom:2px solid #cfe5d8; }
+h3 { color:#173f31; font-size:11.5pt; margin:16px 0 5px; }
+p { margin:6px 0 9px; }
+.summary { background:#f0f7f3; border-left:4px solid #13734d; padding:12px 14px; margin:16px 0; }
+.status { display:inline-block; border-radius:11px; padding:2px 8px; font-weight:bold; font-size:9pt; white-space:nowrap; }
+.ok { color:#14532d; background:#dcfce7; }.partial { color:#854d0e; background:#fef3c7; }.blocked { color:#991b1b; background:#fee2e2; }
+table.data { width:100%; border-collapse:collapse; margin:10px 0 15px; font-size:9.5pt; }
+table.data th { background:#174d38; color:#fff; text-align:left; padding:8px; }
+table.data td { border:1px solid #d8e2dc; padding:7px 8px; vertical-align:top; }
+table.data tr:nth-child(even) td { background:#f7faf8; }
+code,pre { font-family:Consolas,"Courier New",monospace; }
+code { background:#f1f5f9; padding:1px 4px; border-radius:3px; }
+pre { white-space:pre-wrap; background:#10221b; color:#e7f5ed; padding:12px; border-radius:5px; font-size:8.5pt; line-height:1.45; }
+ul,ol { margin:5px 0 10px; padding-left:21px; }
+li { margin:3px 0; }
+.note { color:#52645d; font-size:9pt; }
+.next { background:#f8fafc; border:1px solid #dbe4e8; border-radius:6px; padding:10px 14px; }
+.sign { margin-top:26px; text-align:right; color:#52645d; }
+@media print { h2,h3 { break-after:avoid } tr,pre,.summary { break-inside:avoid } a { color:inherit;text-decoration:none } }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="eyebrow">Laporan Progres Proyek Internet of Things</div>
+  <h1>Integrasi Backend THERMOSENSE</h1>
+  <p class="subtitle">API FastAPI, kendali pompa WebSocket, Auto-Flood Guard, dan verifikasi jaringan</p>
+  <table class="meta">
+    <tr><td>Kelompok</td><td>11 — S1 Informatika, Fakultas Teknik, Universitas Bengkulu</td></tr>
+    <tr><td>Mata Kuliah</td><td>Teknologi Internet of Things</td></tr>
+    <tr><td>Tanggal laporan</td><td>9 Desember 2026</td></tr>
+    <tr><td>Ruang lingkup</td><td>Empat indikator progres integrasi server, protokol jaringan, dashboard real-time, dan fitur C6</td></tr>
+  </table>
+</div>
+
+<div class="summary"><b>Ringkasan.</b> Fitur API, validasi Pydantic, WebSocket push/ACK, endpoint statistik, dan Auto-Flood Guard telah diimplementasikan serta diuji pada server lokal. Koneksi WebSocket nyata dan pengiriman data contoh Tabel 3.1 berhasil. Berkas capture Wireshark belum dapat dibuat karena akses PktMon ke driver ditolak dan Wireshark/TShark tidak tersedia. Push Git juga belum dilakukan karena direktori kerja tidak memiliki metadata repository atau remote kelompok.</div>
+
+<h2>1. Ringkasan Status Empat Indikator</h2>
+<table class="data">
+  <thead><tr><th>No.</th><th>Indikator</th><th>Status</th><th>Hasil dan batas verifikasi</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>FastAPI dan validasi Swagger/Pydantic</td><td><span class="status ok">LULUS UJI LOKAL</span></td><td>Server Uvicorn merespons POST valid <b>201</b>, POST invalid <b>422</b>, Swagger <b>200</b>, dan health <b>200</b>. Uji ini fungsional singkat, belum uji stabilitas jangka panjang.</td></tr>
+    <tr><td>2</td><td>Capture HTTP 101, POST, dan WebSocket Text Frame</td><td><span class="status partial">PROTOKOL LULUS, BUKTI CAPTURE TERTUNDA</span></td><td>POST dan koneksi WebSocket nyata berhasil; klien menerima WS-PUSH dan ACK. Belum ada file .pcapng atau screenshot Wireshark untuk diserahkan.</td></tr>
+    <tr><td>3</td><td>Kendali pompa dashboard tanpa polling</td><td><span class="status ok">FITUR TERIMPLEMENTASI</span></td><td>Dashboard mengirim perintah melalui WebSocket; backend menyiarkan WS-PUSH dan membalas ACK. Uji protokol berhasil. Relay fisik ESP32 belum terhubung ke gateway perintah.</td></tr>
+    <tr><td>4</td><td>GET /api/v1/stats, Auto-Flood Guard, dan push Git</td><td><span class="status partial">FITUR LULUS UJI, PUSH TERTUNDA</span></td><td>Stats merespons 200; flood guard menerima 30 request per 10 detik lalu menolak request berikutnya dengan 429. Push belum dilakukan karena tidak ada .git maupun remote.</td></tr>
+  </tbody>
+</table>
+
+<h2>2. Progres dan Hasil Pengujian</h2>
+<h3>2.1 Server FastAPI dan validasi Pydantic</h3>
+<p>Backend menyediakan <code>POST /api/v1/telemetry</code> dengan model Pydantic yang memeriksa tipe, field wajib, nilai rentang sensor, dan field tambahan. Swagger tersedia pada <code>/docs</code>. Server diuji melalui Uvicorn lokal, bukan hanya pemanggilan in-process.</p>
+<table class="data">
+  <thead><tr><th>Permintaan</th><th>Respons yang diharapkan</th><th>Hasil uji</th></tr></thead>
+  <tbody><tr><td>Telemetry valid</td><td>201 Created</td><td><b>201 — sesuai</b></td></tr><tr><td>soil_pct = 150 (di luar rentang)</td><td>422 Unprocessable Entity</td><td><b>422 — sesuai</b></td></tr><tr><td><code>GET /docs</code></td><td>200 OK</td><td><b>200 — Swagger tersedia</b></td></tr></tbody>
+</table>
+
+<h3>2.2 Pengiriman data contoh Tabel 3.1</h3>
+<p>Skrip acceptance mengirim payload contoh dengan nilai pembacaan tanah 50%, suhu udara 31,5 °C, dan kelembapan udara 68%. Payload sesuai skema API:</p>
+<pre>{"device_id":"esp32-kopi-gh01","seq":1,"adc_raw":2325,"soil_mv_avg":1875,"soil_pct":50.0,"temp_c":31.5,"air_hum_pct":68.0,"pump_on":true,"relay_switches":1,"fan_pwm_pct":34.9,"ctrl_mode":"HYSTERESIS","fault":"NONE"}</pre>
+
+<h3>2.3 Kendali dashboard melalui WebSocket</h3>
+<p>Dashboard membuka koneksi <code>/ws</code> dan mengirim <code>{"action":"set_pump","on":true}</code> saat tombol pompa ditekan. Backend menyiarkan event <code>WS-PUSH</code> dan mengembalikan <code>ACK</code> beserta nomor urut perintah. Tombol tidak memakai polling untuk kendali pompa; refresh statistik dashboard terpisah dilakukan setiap lima detik.</p>
+<pre>WebSocket connected
+WS-PUSH  seq=1  pump_on=true
+ACK      seq=1  status=applied</pre>
+<p class="note">ACK saat ini berarti backend menerima dan menerapkan state pompa logis. Firmware ESP32 belum menerima perintah tersebut untuk menggerakkan relay fisik.</p>
+
+<h3>2.4 Stats dan Auto-Flood Guard</h3>
+<p><code>GET /api/v1/stats</code> melaporkan uptime, jumlah telemetri, data terbaru, status pompa, jumlah klien WebSocket, dan statistik guard. Auto-Flood Guard memakai sliding window per <code>device_id</code>, dengan default 30 request dalam 10 detik. Uji lokal memperoleh 30 respons 201 dan respons ke-31 berupa <b>429 Too Many Requests</b> berkode <code>AUTO_FLOOD_GUARD</code>.</p>
+
+<h2>3. Capture Jaringan</h2>
+<p>Klien WebSocket standar berhasil melakukan handshake terhadap server dan menerima frame aplikasi, yang mengonfirmasi endpoint WS dapat digunakan. Namun, bukti analisis paket yang diminta berupa file Wireshark belum berhasil disimpan dalam sesi ini.</p>
+<ul>
+  <li>Wireshark, TShark, dan Dumpcap tidak ditemukan pada PATH atau lokasi instalasi standar.</li>
+  <li>Windows PktMon tersedia, tetapi perintah pemeriksaan filter/status gagal berkomunikasi dengan driver dengan pesan <i>Access is denied</i>, termasuk saat dicoba dengan eskalasi.</li>
+  <li>Filter port 8765 belum dipasang dan capture global tidak dijalankan, agar capture tidak merekam trafik lain tanpa verifikasi filter aktif.</li>
+</ul>
+<p>Panduan aman dan skrip trafik tersedia di <code>backend-api/README.md</code> dan <code>backend-api/acceptance_capture.py</code>. Jalankan PowerShell sebagai Administrator, filter PktMon ke TCP port 8765, mulai capture, jalankan skrip, hentikan capture, lalu konversi ETL ke PCAPNG. Di Wireshark gunakan filter <code>tcp.port == 8765</code>; pastikan terlihat HTTP 101, POST, serta frame WebSocket. Capture berkas belum boleh ditandai lulus sebelum langkah ini menghasilkan bukti.</p>
+
+<h2>4. Status Integrasi Git</h2>
+<p>Direktori proyek yang tersedia tidak dikenali sebagai repository Git: tidak ada direktori <code>.git</code> pada folder proyek maupun folder induknya. Remote dan cabang kelompok juga tidak dapat diperiksa. Karena tujuan push tidak tersedia, perubahan fitur belum dipush. Membuat repository baru tanpa remote kelompok tidak akan mengirim perubahan ke cabang yang dimaksud.</p>
+
+<h2>5. Artefak Implementasi</h2>
+<ul>
+  <li><code>backend-api/main.py</code> — FastAPI, skema telemetry, WebSocket, stats, dan flood guard.</li>
+  <li><code>backend-api/web/index.html</code> — dashboard dengan kontrol pompa real-time.</li>
+  <li><code>backend-api/acceptance_capture.py</code> — generator trafik uji HTTP/WebSocket berdasarkan data Tabel 3.1.</li>
+  <li><code>backend-api/README.md</code> — cara menjalankan API serta instruksi capture PktMon/Wireshark.</li>
+</ul>
+
+<h2>6. Tindak Lanjut untuk Menyelesaikan Seluruh Checklist</h2>
+<div class="next"><ol>
+  <li>Jalankan langkah capture pada komputer dengan hak Administrator dan simpan <code>docs/thermosense-api.pcapng</code> beserta screenshot Wireshark.</li>
+  <li>Ulangi uji tombol langsung di browser untuk melampirkan bukti visual WS-PUSH dan ACK.</li>
+  <li>Hubungkan backend dengan gateway/firmware ESP32 jika indikator mensyaratkan relay fisik benar-benar bergerak.</li>
+  <li>Buka checkout repository kelompok yang memiliki remote dan cabang tujuan, lalu commit serta push perubahan.</li>
+</ol></div>
+
+<p class="sign">Disusun untuk dokumentasi progres Kelompok 11<br><b>THERMOSENSE — Sistem Monitoring dan Kendali Greenhouse</b></p>
+</body>
+</html>

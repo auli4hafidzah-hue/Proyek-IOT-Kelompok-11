@@ -40,7 +40,8 @@ Pemilihan pin I/O pada mikrokontroler ESP32 DevKit V1 mengikuti aturan keamanan 
 | **Sensor DHT22 (Data)** | **GPIO 4** | Digital I/O Bidirectional | Aman untuk komunikasi satu-kabel (*single-bus*). |
 | **Capacitive Soil Moisture / Potensio** | **GPIO 34 (ADC1_CH6)** | Analog Input-Only | Terletak pada blok **ADC1**, sehingga **tetap dapat berfungsi stabil saat koneksi Wi-Fi aktif**. Pin ini tidak memiliki sirkuit transistor *pull-up* internal. |
 | **Pushbutton Override Manual** | **GPIO 15** | Digital Input (`INPUT_PULLUP`) | Menggunakan internal pull-up. Menekan tombol menghubungkan pin ke GND untuk memicu interupsi/perubahan mode. |
-| **Modul Relai Pompa + LED Hijau** | **GPIO 26** | Digital Output (`OUTPUT`) | Mengendalikan modul relai optocoupler untuk pompa irigasi. Dipasang LED indikator hijau dengan resistor 220 Ω. |
+| **Modul Relai Pompa** | **GPIO 26** | Digital Output (`OUTPUT`) | Mengendalikan modul relai optocoupler untuk pompa irigasi. Polaritas aktif disetel di firmware. |
+| **LED Status Pompa** | **GPIO 27** | Digital Output (`OUTPUT`) | LED hijau + resistor 220 Ω, terpisah dari relay agar selalu mencerminkan status logis pompa. |
 | **Emulator Kipas PWM (LED Biru)** | **GPIO 18** | Periferal Hardware PWM (LEDC) | Frekuensi 5 kHz, resolusi 8-bit (0–255 duty cycle), aman dari konflik periferal internal. |
 | **UART0 Serial Monitor** | **TX0 / RX0** | Serial Bus (115200 baud) | Mengirimkan telemetri status dalam format data terstruktur JSON. |
 

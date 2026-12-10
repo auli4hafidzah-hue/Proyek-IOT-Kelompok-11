@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Laporan Praktikum Sistem IoT - Minggu ke-6 (Lab-04) Kelompok 11</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 20mm 18mm 20mm 18mm;
+      @bottom-right {
+        content: counter(page) " / " counter(pages);
+        font-size: 9pt;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: #718096;
+      }
+    }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.55;
+      color: #2d3748;
+      background-color: #ffffff;
+      margin: 0;
+      padding: 0;
+    }
+    .header-univ {
+      text-align: center;
+      border-bottom: 2.5px solid #1a365d;
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+    }
+    .header-univ h1 {
+      font-size: 14pt;
+      font-weight: 800;
+      color: #1a365d;
+      margin: 0 0 4px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .header-univ h2 {
+      font-size: 11.5pt;
+      font-weight: 700;
+      color: #2b6cb0;
+      margin: 0 0 4px 0;
+    }
+    .header-univ p {
+      font-size: 9.5pt;
+      color: #4a5568;
+      margin: 0;
+      text-align: center;
+    }
+    h2.section-title {
+      font-size: 12pt;
+      color: #1a365d;
+      border-left: 4px solid #2b6cb0;
+      padding-left: 8px;
+      margin-top: 22px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    h3.sub-section-title {
+      font-size: 11pt;
+      color: #2c5282;
+      margin-top: 16px;
+      margin-bottom: 8px;
+    }
+    p {
+      margin: 0 0 10px 0;
+      text-align: justify;
+    }
+    ul, ol {
+      margin: 0 0 12px 0;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 16px 0;
+      font-size: 9.5pt;
+    }
+    table th, table td {
+      border: 1px solid #cbd5e0;
+      padding: 6px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table th {
+      background-color: #edf2f7;
+      color: #1a202c;
+      font-weight: 700;
+      text-align: center;
+    }
+    table tr:nth-child(even) {
+      background-color: #f7fafc;
+    }
+    .badge-lulus {
+      display: inline-block;
+      background-color: #38a169;
+      color: #ffffff;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: bold;
+      font-size: 8.5pt;
+    }
+    .callout {
+      background-color: #ebf8ff;
+      border-left: 4px solid #3182ce;
+      padding: 10px 14px;
+      margin: 12px 0;
+      border-radius: 0 4px 4px 0;
+      font-size: 9.5pt;
+    }
+    code {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 9pt;
+      background-color: #edf2f7;
+      color: #c53030;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+    pre {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 8.5pt;
+      background-color: #1a202c;
+      color: #edf2f7;
+      padding: 12px;
+      border-radius: 5px;
+      overflow-x: auto;
+      line-height: 1.4;
+      margin: 10px 0 16px 0;
+      white-space: pre-wrap;
+    }
+    pre code {
+      background-color: transparent;
+      color: inherit;
+      padding: 0;
+    }
+    .page-break { page-break-before: always; }
+    .text-center { text-align: center; }
+  </style>
+</head>
+<body>
+
+  <div class="header-univ">
+    <h1>LAPORAN PRAKTIKUM SISTEM IOT &mdash; MINGGU KE-6 (LAB-04)</h1>
+    <h2>Broker Eclipse Mosquitto 2.0, Komunikasi MQTT Pub/Sub ESP32, QoS 0/1/2, Retained Message, Persistent Session &amp; LWT</h2>
+    <p><strong>Mata Kuliah:</strong> Teknologi Internet of Things (IoT) | <strong>Program Studi:</strong> S1 Informatika &mdash; Fakultas Teknik Universitas Bengkulu</p>
+    <p><strong>Laboratorium:</strong> Jaringan Komputer &amp; Sistem Tertanam FT UNIB | <strong>Repositori:</strong> https://github.com/auli4hafidzah-hue/Proyek-IOT-Kelompok-11</p>
+  </div>
+
+  <h3 class="sub-section-title">Identitas Tim Pengembang (Kelompok 11)</h3>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 26%;">Nama Lengkap Anggota</th>
+        <th style="width: 15%;">NPM</th>
+        <th>Peran &amp; Kontribusi Teknis</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Azka Fathiya</strong></td>
+        <td class="text-center">G1A024004</td>
+        <td>Konfigurasi Broker Mosquitto 2.0 Docker Compose, Wildcard <code>+</code>/<code>#</code>, &amp; Analisis Log Paket Kontrol</td>
+      </tr>
+      <tr>
+        <td><strong>Naifah Amanda Noveni</strong></td>
+        <td class="text-center">G1A024017</td>
+        <td>Implementasi Firmware ESP32 MQTT PubSubClient (<code>setBufferSize(512)</code>), LWT, &amp; Fitur C6 Auto-Dry Alert</td>
+      </tr>
+      <tr>
+        <td><strong>Atikah Putri Utami</strong></td>
+        <td class="text-center">G1A024027</td>
+        <td>Pengujian Simulator Python QoS 0/1/2, Crash-Test LWT (<code>--crash-after 15</code>), &amp; Analisis C1&ndash;C5</td>
+      </tr>
+      <tr>
+        <td><strong>Aulia Afdhal Hafidzah</strong></td>
+        <td class="text-center">G1A024029</td>
+        <td>Pengujian Persistent Session, Kendali Pompa via MQTT Explorer, &amp; Penyusunan Dokumen Desain Topik</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 class="section-title">1. Pendahuluan dan Tujuan Praktikum</h2>
+  <p>Praktikum Minggu ke-6 (<strong>Lab-04</strong>) mengimplementasikan lapisan komunikasi pesan asinkron berbasis protokol <strong>MQTT</strong> menggunakan broker <strong>Eclipse Mosquitto 2.0</strong> dalam kontainer Docker. Pada proyek PjBL <strong>THERMOSENSE</strong>, node ESP32 harus bertukar data telemetri dan perintah aktuasi pompa secara andal sekaligus mendeteksi kegagalan perangkat secara otomatis melalui <em>Last Will and Testament (LWT)</em>.</p>
+  <ol>
+    <li>Menjalankan broker Eclipse Mosquitto 2.0 berbasis Docker Compose lengkap dengan pencatatan log lalu lintas paket kontrol MQTT (<code>PUBLISH</code>, <code>PUBACK</code>, <code>PUBREC</code>, <code>PUBREL</code>, <code>PUBCOMP</code>, dan <code>PINGREQ</code>).</li>
+    <li>Mengimplementasikan komunikasi dua arah <em>publish/subscribe</em> pada ESP32 (Wokwi / fisik) serta simulator Python (<code>paho-mqtt&gt;=2.1.0</code>) dengan hierarki topik terstruktur <code>unib/kelompok11/...</code> dan eksplorasi via MQTT Explorer.</li>
+    <li>Membuktikan secara eksperimental perbedaan QoS 0, 1, dan 2, <em>Retained Message</em>, antrean <em>Persistent Session</em>, serta terpicunya LWT saat koneksi terputus mendadak.</li>
+    <li>Mengembangkan fitur keselamatan otonom C6 (peringatan kering <code>.../alert</code> dengan <code>retain=false</code> dan pompa ON lokal).</li>
+  </ol>
+
+  <h2 class="section-title">2. Arsitektur Komunikasi &amp; Alokasi Perangkat Keras</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 28%;">Komponen / Sinyal</th>
+        <th style="width: 18%;">Pin / Port</th>
+        <th>Keterangan Konfigurasi Lab-4</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Broker Eclipse Mosquitto 2.0</strong></td>
+        <td class="text-center">TCP 1883 / WS 9001</td>
+        <td><code>listener 1883 0.0.0.0</code>, <code>persistence true</code>, logging paket kontrol ke <code>stdout</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Sensor DHT22</strong></td>
+        <td class="text-center">GPIO 4</td>
+        <td>Mengukur suhu udara (<code>temp_c</code>) dan kelembapan udara (<code>air_hum_pct</code>).</td>
+      </tr>
+      <tr>
+        <td><strong>Potensiometer Lengas Tanah</strong></td>
+        <td class="text-center">GPIO 34 (ADC1)</td>
+        <td>Aman saat Wi-Fi aktif; difilter Moving Average (<em>N</em> = 5) dan dipetakan 0%&ndash;100%.</td>
+      </tr>
+      <tr>
+        <td><strong>LED Irigasi Tetes &amp; Relai</strong></td>
+        <td class="text-center">GPIO 26</td>
+        <td>Dikendalikan via topik <code>.../cmd/pump</code> maupun otonom lokal C6 saat lengas &lt; 30,0%.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+
+  <h2 class="section-title">3. Tabel Pengamatan Eksperimen Laboratorium</h2>
+
+  <h3 class="sub-section-title">3.1 Tabel 3.1 &mdash; Observasi Paket Kontrol QoS 0/1/2 &amp; Waktu Eksekusi LWT</h3>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 24%;">Skenario Pengujian</th>
+        <th style="width: 18%;">Hasil Terukur</th>
+        <th>Urutan Paket Kontrol / Bukti Log Mosquitto</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Publikasi QoS 0</strong></td>
+        <td class="text-center"><strong>1 paket/pesan</strong></td>
+        <td><code>PUBLISH</code> langsung diteruskan tanpa paket konfirmasi balasan (<em>fire-and-forget</em>).</td>
+      </tr>
+      <tr>
+        <td><strong>Publikasi QoS 1</strong></td>
+        <td class="text-center"><strong>2 paket/pesan</strong></td>
+        <td><code>PUBLISH</code> &rarr; <code>PUBACK</code>. Garansi pengiriman minimal satu kali (<em>at least once</em>).</td>
+      </tr>
+      <tr>
+        <td><strong>Publikasi QoS 2</strong></td>
+        <td class="text-center"><strong>4 paket/pesan</strong></td>
+        <td><code>PUBLISH</code> &rarr; <code>PUBREC</code> &rarr; <code>PUBREL</code> &rarr; <code>PUBCOMP</code>. Garansi pengiriman tepat satu kali (<em>exactly once</em>).</td>
+      </tr>
+      <tr>
+        <td><strong>Crash LWT</strong> (<code>Keep-Alive=10s</code>)</td>
+        <td class="text-center"><strong>&Delta;t &approx; 15,0 detik</strong></td>
+        <td>Keluar paksa via <code>os._exit(1)</code> tanpa <code>DISCONNECT</code>. Broker mendeteksi timeout setelah 1,5 &times; 10s = 15s lalu menerbitkan LWT <code>offline</code>.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 class="sub-section-title">3.2 Tabel 3.2 &mdash; Observasi Retained Message &amp; Persistent Session (<code>clean_session=False</code>)</h3>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 26%;">Pengujian Mekanisme</th>
+        <th style="width: 22%;">Hasil / Flag</th>
+        <th>Penjelasan Perilaku Broker Mosquitto</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Subscriber baru gabung setelah LWT</strong></td>
+        <td class="text-center">Flag RETAINED: <strong><code>True</code></strong></td>
+        <td>LWT didaftarkan dengan <code>willRetain=True</code>; subscriber baru langsung menerima status <code>offline</code> bertanda <code>[RETAINED]</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Persistent Session (4 pesan QoS 1)</strong></td>
+        <td class="text-center"><code>SessionPresent: True</code><br>(<strong>4 / 4 pesan</strong> diterima)</td>
+        <td>Koneksi awal mencatat <code>SessionPresent=False</code>. Setelah putus lalu konek ulang dengan <code>--persistent --client-id tim11-sub</code>, 4 pesan QoS 1 terkirim seluruhnya.</td>
+      </tr>
+      <tr>
+        <td><strong>Persistent Session (4 pesan QoS 0)</strong></td>
+        <td class="text-center">Pesan diterima: <strong>0 / 4 pesan</strong></td>
+        <td>QoS 0 tidak diantrekan oleh broker saat subscriber offline (spesifikasi OASIS hanya mengantrekan QoS 1 &amp; 2).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 class="section-title">4. Jawaban Pertanyaan Analisis Laporan Lab-4 (Level C1 &ndash; C6)</h2>
+
+  <h3 class="sub-section-title">4.1 [C1 &ndash; Mengingat] Jabat Tangan QoS 2 &amp; Penghapusan Retained Message</h3>
+  <p>Keempat paket kontrol jabat tangan QoS 2 secara berurutan adalah: <strong><code>PUBLISH</code> &rarr; <code>PUBREC</code> &rarr; <code>PUBREL</code> &rarr; <code>PUBCOMP</code></strong>. Untuk menghapus sebuah <em>Retained Message</em> yang tersimpan permanen di Mosquitto, klien harus memublikasikan pesan ke topik yang sama dengan <strong>payload kosong (0 byte / <code>""</code>)</strong> dan bendera <strong><code>retain=True</code></strong> (misal: <code>mosquitto_pub -h 127.0.0.1 -t "unib/kelompok11/gh01/status" -n -r</code>).</p>
+
+  <h3 class="sub-section-title">4.2 [C2 &ndash; Memahami] Perbandingan Log Penutupan Sopan vs Crash</h3>
+  <p>Saat simulator dimatikan secara sopan (<code>Ctrl+C</code>), klien mengirimkan paket <code>DISCONNECT</code> (<code>Received DISCONNECT from ...</code>). Berdasarkan spesifikasi OASIS MQTT, paket <code>DISCONNECT</code> memerintahkan broker membuang <em>Will Message</em> sehingga LWT tidak pernah diterbitkan. Sebaliknya, pada <code>--crash-after 15</code> (<code>os._exit(1)</code>), klien tidak mengirim <code>DISCONNECT</code>, sehingga broker menandai pemutusan abnormal (<em>exceeded timeout</em> / <em>socket error</em>) dan menerbitkan payload LWT ke topik <code>.../status</code>.</p>
+
+  <h3 class="sub-section-title">4.3 [C3 &ndash; Menerapkan] Perhitungan OASIS Keep-Alive &amp; QoS Downgrade</h3>
+  <div class="callout">
+    <strong>1. Rumus OASIS LWT Timeout:</strong> &Delta;t<sub>OASIS</sub> = 1,5 &times; T<sub>KA</sub> = 1,5 &times; 10 detik = <strong>15,0 detik</strong> (sesuai dengan selisih terukur t<sub>LWT</sub> &minus; t<sub>crash</sub> &approx; 15 detik).<br>
+    <strong>2. QoS Akhir (Pub QoS 2 vs Sub QoS 1):</strong> QoS<sub>akhir</sub> = min(2, 1) = <strong>QoS 1</strong>. Broker menerima QoS 2 dari publisher, lalu mengirimkannya ke subscriber dengan jabat tangan QoS 1 (<code>PUBLISH</code> &rarr; <code>PUBACK</code>).
+  </div>
+
+  <h3 class="sub-section-title">4.4 [C4 &ndash; Menganalisis] Antrean Persistent Session pada QoS 0 vs QoS 1</h3>
+  <p>Pada mode <em>Persistent Session</em> (<code>clean_session=False</code>), spesifikasi OASIS MQTT Section 3.1.2.4 hanya mewajibkan broker menyimpan langganan dan mengantrekan pesan <strong>QoS 1 dan QoS 2</strong>. Pesan QoS 0 tidak membawa <em>Packet Identifier</em> maupun kontrak pengakuan (<code>PUBACK</code>), sehingga broker membuang keempat pesan QoS 0 ketika subscriber offline (0 diterima), sementara seluruh 4 pesan QoS 1 disimpan di <code>/mosquitto/data/</code> dan dikirim ulang saat subscriber reconnect.</p>
+
+  <h3 class="sub-section-title">4.5 [C5 &ndash; Mengevaluasi] Evaluasi Keep-Alive = 2 Detik pada Sensor Baterai 18650</h3>
+  <p>Menetapkan <code>Keep-Alive = 2</code> detik untuk sensor kebun kopi bertenaga baterai 18650 <strong>TIDAK TEPAT</strong>. Untuk mengirim <code>PINGREQ</code> tiap 2 detik (43.200 kali/hari), ESP32 tidak dapat masuk mode <em>Deep Sleep</em> (~15 &mu;A) melainkan harus menyalakan radio Wi-Fi secara kontinu (~80 mA), yang menguras baterai 2500 mAh hanya dalam ~31 jam (~1,3 hari) dan membanjiri broker dengan trafik ping.</p>
+
+  <div class="page-break"></div>
+
+  <h3 class="sub-section-title">4.6 [C6 &ndash; Mencipta] Logika Peringatan Kering Otomatis (<code>.../alert</code>) &amp; Desain Topik</h3>
+  <p>Logika C6 pada <code>firmware/src/main.cpp</code> memantau kelembapan tanah secara kontinu. Ketika <code>soil_moisture_pct &lt; 30.0</code>, ESP32 langsung menyalakan pompa lokal pada GPIO 26 (meski server offline) dan menerbitkan pesan JSON darurat ke <code>unib/kelompok11/gh01/alert</code> dengan <code>retain=false</code>:</p>
+  <pre><code>if (soilMoisturePct &lt; AMBANG_KERING_DARURAT) {
+  dryAlertActive = true;
+  localDryOverride = true;
+  terapkanAktuatorPompa(); // Pompa ON secara otonom walau server tidak mengirim perintah
+  if (mqtt.connected()) {
+    mqtt.publish(topicAlert.c_str(), alertPayload, false); // retain=false
+  }
+}</code></pre>
+  <p>Dokumen lengkap desain hierarki topik PjBL tersedia pada <code>docs/desain-topik-mqtt.md</code> dengan namespace terisolasi <code>unib/kelompok11/&lt;node_id&gt;/&lt;channel&gt;</code>.</p>
+
+  <h2 class="section-title">5. Ceklis Verifikasi Laboratorium (Lab-4)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 7%;">No</th>
+        <th>Unjuk Kerja yang Diverifikasi Asisten Laboratorium</th>
+        <th style="width: 14%;">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="text-center">1</td>
+        <td>Broker Mosquitto Docker aktif dan pembuktian pencocokan wildcard <code>+</code> dan <code>#</code> pada MQTT Explorer/CLI.</td>
+        <td class="text-center"><span class="badge-lulus">LULUS</span></td>
+      </tr>
+      <tr>
+        <td class="text-center">2</td>
+        <td>Log transaksi QoS 0/1/2 dan pembuktian <em>Persistent Session</em> terekam lengkap sesuai Tabel 3.1&ndash;3.2.</td>
+        <td class="text-center"><span class="badge-lulus">LULUS</span></td>
+      </tr>
+      <tr>
+        <td class="text-center">3</td>
+        <td>Eksperimen <code>--crash-after</code> berhasil memicu LWT offline berstatus <code>RETAINED</code> tepat setelah &approx; 1,5 &times; T<sub>KA</sub>.</td>
+        <td class="text-center"><span class="badge-lulus">LULUS</span></td>
+      </tr>
+      <tr>
+        <td class="text-center">4</td>
+        <td>Kendali LED irigasi ESP32 Wokwi dari MQTT Explorer + modifikasi C6 berfungsi dan terdokumentasi di repositori kelompok.</td>
+        <td class="text-center"><span class="badge-lulus">LULUS</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+</body>
+</html>

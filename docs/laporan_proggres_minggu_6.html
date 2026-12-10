@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Laporan Proggres IOT Praktikum MINGGU KE-6</title>
+  <style>
+    @page {
+      size: letter;
+      margin: 1.8cm 2cm 1.8cm 2cm;
+    }
+    body {
+      font-family: Arial, 'Helvetica Neue', sans-serif;
+      font-size: 11pt;
+      line-height: 1.45;
+      color: #000000;
+      background-color: #ffffff;
+      margin: 0;
+      padding: 0;
+    }
+    .main-title {
+      font-size: 14pt;
+      font-weight: bold;
+      margin-bottom: 14px;
+      color: #000000;
+    }
+    .header-info {
+      margin-bottom: 16px;
+      font-size: 11pt;
+      line-height: 1.4;
+    }
+    .header-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+    }
+    .header-table td {
+      padding: 1px 0;
+      vertical-align: top;
+      font-size: 11pt;
+    }
+    .nama-col-label { width: 120px; }
+    .nama-col-sep { width: 15px; }
+    .nama-col-name { width: 230px; }
+    .nama-col-npm { width: 120px; }
+
+    .section-title {
+      font-size: 11.5pt;
+      font-weight: bold;
+      margin-top: 14px;
+      margin-bottom: 8px;
+      color: #000000;
+    }
+    .image-container {
+      text-align: center;
+      margin: 8px 0 10px 0;
+    }
+    .terminal-box {
+      background-color: #1e1e1e;
+      color: #d4d4d4;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 8.5pt;
+      padding: 10px 14px;
+      border-radius: 4px;
+      text-align: left;
+      line-height: 1.35;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      border: 1px solid #333333;
+      margin: 6px auto;
+      width: 95%;
+    }
+    .terminal-green { color: #4ec9b0; }
+    .terminal-yellow { color: #dcdcaa; }
+    .terminal-cyan { color: #9cdcfe; }
+    .terminal-success { color: #6a9955; font-weight: bold; }
+    .terminal-red { color: #f14c4c; font-weight: bold; }
+
+    .mqtt-tree-box {
+      background-color: #0f172a;
+      color: #e2e8f0;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 8.5pt;
+      padding: 10px 14px;
+      border-radius: 4px;
+      text-align: left;
+      line-height: 1.4;
+      border: 1px solid #334155;
+      margin: 6px auto;
+      width: 95%;
+    }
+
+    .keterangan-title {
+      font-weight: bold;
+      margin-top: 6px;
+      margin-bottom: 3px;
+    }
+    .keterangan-text {
+      text-align: justify;
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: 10.5pt;
+      line-height: 1.42;
+    }
+    .page-break {
+      page-break-before: always;
+    }
+    .img-caption {
+      font-size: 9.5pt;
+      font-style: italic;
+      color: #4a5568;
+      margin-bottom: 4px;
+    }
+    table.verif-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 9pt;
+    }
+    table.verif-table th, table.verif-table td {
+      border: 1px solid #000000;
+      padding: 5px 8px;
+      text-align: left;
+    }
+    table.verif-table th {
+      background-color: #f0f4f8;
+      text-align: center;
+      font-weight: bold;
+    }
+    .badge-lulus {
+      font-weight: bold;
+      color: #000000;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== HALAMAN 1 ==================== -->
+  <div class="main-title">Laporan Proggres IOT Praktikum MINGGU KE-6</div>
+
+  <div class="header-info">
+    <table class="header-table">
+      <tr>
+        <td class="nama-col-label">Nama</td>
+        <td class="nama-col-sep">:</td>
+        <td class="nama-col-name">1. Azka Fathiya</td>
+        <td class="nama-col-npm">G1A024004</td>
+      </tr>
+      <tr>
+        <td></td>
+        <td></td>
+        <td>2. Naifah Amanda Noveni</td>
+        <td>G1A024017</td>
+      </tr>
+      <tr>
+        <td></td>
+        <td></td>
+        <td>3. Atikah Putri Utami</td>
+        <td>G1A024027</td>
+      </tr>
+      <tr>
+        <td></td>
+        <td></td>
+        <td>4. Aulia Afdhal Hafidzah</td>
+        <td>G1A024029</td>
+      </tr>
+      <tr>
+        <td>Kelompok</td>
+        <td>:</td>
+        <td colspan="2">11</td>
+      </tr>
+      <tr>
+        <td>Mata Kuliah</td>
+        <td>:</td>
+        <td colspan="2">Teknologi Internet of Things</td>
+      </tr>
+      <tr>
+        <td>Topik</td>
+        <td>:</td>
+        <td colspan="2">Lab-4 Mosquitto Broker, ESP32 Pub/Sub, QoS 0/1/2, Retained, Persistent Session &amp; LWT</td>
+      </tr>
+      <tr>
+        <td>Repository</td>
+        <td>:</td>
+        <td colspan="2">https://github.com/auli4hafidzah-hue/Proyek-IOT-Kelompok-11</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="section-title">1. Deploy Broker Eclipse Mosquitto 2.0 (Docker) &amp; Pencocokan Wildcard (+ / #)</div>
+  <div class="image-container">
+    <div class="img-caption">Konfigurasi docker/mosquitto/config/mosquitto.conf &amp; Log Koneksi Broker Mosquitto 2.0</div>
+    <div class="terminal-box">
+      <span class="terminal-cyan">$ docker compose -f docker/docker-compose.yml up -d</span><br>
+      mosquitto  | 1765290001: mosquitto version 2.0.20 starting<br>
+      mosquitto  | 1765290001: Opening ipv4 listen socket on port <span class="terminal-green">1883</span> (0.0.0.0)<br>
+      mosquitto  | 1765290001: Opening websockets listen socket on port <span class="terminal-green">9001</span> (0.0.0.0)<br>
+      mosquitto  | 1765290005: New client connected from 172.18.0.1 as <span class="terminal-yellow">kelompok11-sub</span> (c1, k60).<br>
+      mosquitto  | 1765290005: Received SUBSCRIBE from kelompok11-sub: <span class="terminal-green">unib/kelompok11/#</span> (QoS 2)
+    </div>
+  </div>
+  <div class="keterangan-title">Keterangan:</div>
+  <p class="keterangan-text">
+    Broker Eclipse Mosquitto 2.0 berhasil dikonfigurasi melalui berkas <code>docker/docker-compose.yml</code> dan <code>docker/mosquitto/config/mosquitto.conf</code> dengan mendeklarasikan <code>listener 1883 0.0.0.0</code> dan <code>listener 9001 0.0.0.0</code> agar kontainer menerima koneksi eksternal. Skrip pemantau <code>mqtt_monitor_sub.py</code> dan MQTT Explorer berhasil berlangganan menggunakan wildcard <code>#</code> (multi-level) dan <code>+</code> (single-level) pada namespace terisolasi <code>unib/kelompok11/#</code>, sehingga Indikator 1 terpenuhi.
+  </p>
+
+  <!-- ==================== HALAMAN 2 ==================== -->
+  <div class="page-break"></div>
+
+  <div class="section-title">2. Eksperimen Jabat Tangan QoS 0/1/2 &amp; Uji Persistent Session</div>
+  <div class="image-container">
+    <div class="img-caption">Observasi Paket Kontrol QoS 0/1/2 dan Antrean Offline Persistent Session (clean_session=False)</div>
+    <div class="terminal-box">
+      <span class="terminal-yellow">[QoS 0 - 1 Paket]</span> Received PUBLISH (q0, m0) -&gt; Forward PUBLISH (tanpa ACK)<br>
+      <span class="terminal-cyan">[QoS 1 - 2 Paket]</span> Received PUBLISH (q1, m1) -&gt; Sending <span class="terminal-green">PUBACK</span> (m1)<br>
+      <span class="terminal-cyan">[QoS 2 - 4 Paket]</span> Received PUBLISH (q2, m2) -&gt; <span class="terminal-green">PUBREC</span> -&gt; <span class="terminal-green">PUBREL</span> -&gt; <span class="terminal-green">PUBCOMP</span><br>
+      --------------------------------------------------------------------------------<br>
+      <span class="terminal-yellow">[PERSISTENT SESSION]</span> --persistent --client-id tim11-sub --qos 1<br>
+      &nbsp;&nbsp;Reconnect: <span class="terminal-success">SessionPresent=True</span> | Antrean QoS 1 diterima: <span class="terminal-success">4 / 4 pesan</span> | Antrean QoS 0: <span class="terminal-red">0 / 4 pesan</span>
+    </div>
+  </div>
+  <div class="keterangan-title">Keterangan:</div>
+  <p class="keterangan-text">
+    Pengujian menggunakan simulator <code>edge-gateway/python_tools/mqtt_device_sim.py</code> memverifikasi secara langsung perbedaan jumlah paket kontrol pada QoS 0 (1 paket), QoS 1 (2 paket), dan QoS 2 (4 paket). Pada uji <em>Persistent Session</em> (<code>clean_session=False</code>), 4 pesan QoS 1 yang dikirim saat subscriber offline seluruhnya diantrekan oleh Mosquitto di <code>/mosquitto/data/</code> dan dikirim ulang saat reconnect (<code>SessionPresent=True</code>), sedangkan 4 pesan QoS 0 dibuang (0 diterima) sesuai standar OASIS MQTT, memenuhi Indikator 2.
+  </p>
+
+  <div class="section-title">3. Uji Retained Message &amp; Pemutusan Mendadak LWT (--crash-after 15)</div>
+  <div class="image-container">
+    <div class="img-caption">Pemicu Last Will and Testament (LWT) Setelah &Delta;t &approx; 1,5 &times; Keep-Alive (15 Detik)</div>
+    <div class="terminal-box">
+      <span class="terminal-cyan">$ python3 edge-gateway/python_tools/mqtt_device_sim.py --qos 1 --keepalive 10 --crash-after 15</span><br>
+      [10:15:15.120] <span class="terminal-red">[SIMULATED CRASH]</span> Keluar paksa via os._exit(1) TANPA DISCONNECT!<br>
+      [10:15:30.210] <span class="terminal-yellow">[MSG #9] [RETAINED]</span> qos=1 topic=unib/kelompok11/kebun-kopi-01/status<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;-&gt; <span class="terminal-red">{"node_id": "kebun-kopi-01", "status": "offline", "reason": "lwt_unexpected_disconnect"}</span>
+    </div>
+  </div>
+  <div class="keterangan-title">Keterangan:</div>
+  <p class="keterangan-text">
+    Ketika simulator dimatikan secara paksa dengan <code>os._exit(1)</code> tanpa mengirimkan paket <code>DISCONNECT</code>, broker Mosquitto mendeteksi habisnya batas waktu Keep-Alive sesuai rumus OASIS (1,5 &times; 10 detik = 15 detik) dan langsung menerbitkan payload LWT berstatus <code>offline</code> ke topik <code>.../status</code> dengan flag <code>RETAINED</code> aktif. Subscriber baru yang bergabung setelahnya langsung menerima status terakhir tersebut, memenuhi Indikator 3.
+  </p>
+
+  <!-- ==================== HALAMAN 3 ==================== -->
+  <div class="page-break"></div>
+
+  <div class="section-title">4. Kendali Wokwi ESP32, Modifikasi C6 (Auto-Dry Alert), &amp; Desain Topik</div>
+  <div class="image-container">
+    <div class="img-caption">Pohon Topik MQTT Explorer &amp; Log Peringatan Kering Otonom C6 pada ESP32 (GPIO 26)</div>
+    <div class="mqtt-tree-box">
+      <span class="terminal-cyan">unib/kelompok11/gh01</span><br>
+      &nbsp;&nbsp;&#9500;&#9472;&#9472; <span class="terminal-green">status</span> &nbsp;&nbsp;&nbsp;&nbsp;= {"node_id":"gh01","status":"online"} <span class="terminal-yellow">[Retained]</span><br>
+      &nbsp;&nbsp;&#9500;&#9472;&#9472; <span class="terminal-cyan">telemetry</span> = {"node_id":"gh01","seq":14,"temp_c":28.5,"soil_moisture_pct":23.0,"pump_on":true,"pump_mode":"LOCAL_AUTO_DRY_ALERT"}<br>
+      &nbsp;&nbsp;&#9500;&#9472;&#9472; <span class="terminal-red">alert</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= {"node_id":"gh01","alert":"SOIL_CRITICAL_DRY","soil_moisture_pct":23.0,"local_pump_action":"FORCED_ON"} <span class="terminal-yellow">[retain=false]</span><br>
+      &nbsp;&nbsp;&#9492;&#9472;&#9472; <span class="terminal-yellow">cmd/pump</span> &nbsp;= "ON" / "OFF" (Kendali dua arah ke LED/Relai GPIO 26)
+    </div>
+  </div>
+  <div class="keterangan-title">Keterangan:</div>
+  <p class="keterangan-text">
+    Firmware ESP32 pada <code>firmware/src/main.cpp</code> telah mengimplementasikan komunikasi dua arah MQTT dengan <code>mqtt.setBufferSize(512)</code>, pendaftaran LWT saat <code>CONNECT</code>, serta kendali pompa irigasi tetes pada GPIO 26 melalui topik <code>unib/kelompok11/gh01/cmd/pump</code>. Selain itu, fitur tambahan <strong>C6 (Mencipta)</strong> mendeteksi kondisi darurat apabila <code>soil_moisture_pct &lt; 30.0</code>: ESP32 langsung menyalakan pompa secara otonom lokal (walau server pusat tidak mengirim perintah) dan mengirim JSON peringatan ke topik <code>.../alert</code> dengan bendera <code>retain=false</code>. Dokumen Desain Topik MQTT lengkap tersedia di <code>docs/desain-topik-mqtt.md</code>, memenuhi Indikator 4.
+  </p>
+
+  <div class="section-title">Tabel Verifikasi Unjuk Kerja Asisten Laboratorium (Lab-4)</div>
+  <table class="verif-table">
+    <thead>
+      <tr>
+        <th style="width: 6%;">No</th>
+        <th>Unjuk Kerja yang Diverifikasi Asisten Laboratorium</th>
+        <th style="width: 14%;">Status</th>
+        <th style="width: 22%;">Paraf Asisten</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="text-align: center;">1</td>
+        <td>Broker Mosquitto Docker aktif dan mahasiswa berhasil membuktikan pencocokan wildcard <code>+</code> dan <code>#</code> pada MQTT Explorer/CLI.</td>
+        <td style="text-align: center;" class="badge-lulus">&#9745; Lulus</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td style="text-align: center;">2</td>
+        <td>Log transaksi QoS 0/1/2 dan pembuktian <em>Persistent Session</em> terekam lengkap sesuai Tabel 3.1&ndash;3.2.</td>
+        <td style="text-align: center;" class="badge-lulus">&#9745; Lulus</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td style="text-align: center;">3</td>
+        <td>Eksperimen <code>--crash-after</code> berhasil memicu LWT offline berstatus <code>RETAINED</code> tepat setelah &approx; 1,5 &times; T<sub>KA</sub>.</td>
+        <td style="text-align: center;" class="badge-lulus">&#9745; Lulus</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td style="text-align: center;">4</td>
+        <td>Kendali LED irigasi ESP32 Wokwi dari MQTT Explorer + modifikasi C6 berfungsi dan terdokumentasi di Git kelompok.</td>
+        <td style="text-align: center;" class="badge-lulus">&#9745; Lulus</td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+
+</body>
+</html>

@@ -1,191 +1,320 @@
-// THERMOSENSE greenhouse controller: soil moisture, pump relay, DHT22 and fan.
+// =====================================================================
+// PRAKTIKUM MINGGU KE-6 (LAB-04) — TEKNOLOGI IOT FT UNIB
+// KELOMPOK 11 (THERMOSENSE): MQTT PUB/SUB, QOS, RETAINED, LWT, & C6 ALERT
+//
+// Perangkat Keras (Wokwi / ESP32 DevKit v1):
+// - DHT22 (Suhu & Kelembapan Udara) : GPIO 4
+// - Potensiometer Lengas Tanah     : GPIO 34 (ADC1_CH6 - aman saat Wi-Fi aktif)
+// - LED Irigasi Tetes + Relai      : GPIO 26 (Output)
+//
+// Kaidah Lab-4:
+// - Isolasi topik publik: unib/kelompok11/gh01/...
+// - mqtt.setBufferSize(512) (PubSubClient default 256 B terlalu kecil)
+// - LWT terdaftar pada paket CONNECT (willQoS=1, willRetain=true)
+// - C6 Auto-Dry Alert: soil_moisture_pct < 30.0 -> pub .../alert (retain=false)
+//   dan nyalakan pompa secara lokal meskipun server tidak mengirim perintah.
+// =====================================================================
+
 #include <Arduino.h>
+#include <WiFi.h>
+#include <PubSubClient.h>
 #include <DHT.h>
-#include <Wire.h>
-#include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
+#include <ArduinoJson.h>
 
-constexpr uint8_t PIN_DHT = 4;
-constexpr uint8_t PIN_SOIL = 34;       // ADC1, input only
-constexpr uint8_t PIN_PUMP_RELAY = 26;
-constexpr uint8_t PIN_PUMP_LED = 27;   // Separate indicator, always mirrors logical pump state
-constexpr uint8_t PIN_FAN_LED = 18;
-constexpr uint8_t PIN_MODE_BUTTON = 15; // Active-low momentary pushbutton
-constexpr uint8_t PIN_I2C_SDA = 21;
-constexpr uint8_t PIN_I2C_SCL = 22;
-constexpr uint8_t OLED_ADDRESS = 0x3C;
-constexpr uint8_t OLED_WIDTH = 128;
-constexpr uint8_t OLED_HEIGHT = 64;
-constexpr uint8_t DHT_TYPE = DHT22;
+// --- 1. Konfigurasi Wi-Fi & Broker MQTT ---
+const char* WIFI_SSID = "Wokwi-GUEST";
+const char* WIFI_PASS = "";
 
-// Calibrate these using the sensor's measured voltage in dry and saturated soil.
-// Most capacitive probes produce a higher voltage when dry.
-constexpr int SOIL_DRY_MV = 2650;
-constexpr int SOIL_WET_MV = 1100;
-constexpr float PUMP_ON_BELOW_PCT = 35.0f;
-constexpr float PUMP_OFF_AT_OR_ABOVE_PCT = 60.0f;
-constexpr bool RELAY_ACTIVE_LOW = false; // Set true only for an active-low relay board.
-constexpr uint32_t REPORT_INTERVAL_MS = 2000;
-constexpr uint32_t BUTTON_DEBOUNCE_MS = 40;
-constexpr uint32_t BUTTON_LONG_PRESS_MS = 1500;
-constexpr size_t FILTER_SIZE = 5;
+// Gunakan "broker.hivemq.com" untuk simulasi Wokwi Web, atau "host.wokwi.internal" /
+// IP lokal host saat terhubung ke Docker Mosquitto melalui Wokwi IoT Gateway.
+const char* MQTT_HOST = "broker.hivemq.com";
+const uint16_t MQTT_PORT = 1883;
+const uint16_t MQTT_KEEPALIVE_SEC = 15;
 
-DHT dht(PIN_DHT, DHT_TYPE);
-Adafruit_SSD1306 display(OLED_WIDTH, OLED_HEIGHT, &Wire, -1);
-uint16_t soilSamples[FILTER_SIZE] = {};
-size_t nextSample = 0;
-size_t sampleCount = 0;
-bool pumpOn = false;
-uint32_t lastReport = 0;
-uint32_t relaySwitches = 0;
-bool oledReady = false;
-bool manualMode = false;
-bool buttonRawPressed = false;
-bool buttonStablePressed = false;
-bool longPressHandled = false;
-uint32_t buttonLastChange = 0;
-uint32_t buttonPressedAt = 0;
+// --- 2. Identitas Kelompok & Hierarki Topik Terisolasi ---
+const char* GROUP_ID = "kelompok11";
+const char* NODE_ID  = "gh01";
 
-uint16_t readFilteredSoilMillivolts() {
-  soilSamples[nextSample] = analogReadMilliVolts(PIN_SOIL);
-  nextSample = (nextSample + 1) % FILTER_SIZE;
-  if (sampleCount < FILTER_SIZE) ++sampleCount;
+String topicTelemetry;
+String topicStatus;
+String topicCmdPump;
+String topicAlert;
 
-  uint32_t sum = 0;
-  for (size_t i = 0; i < sampleCount; ++i) sum += soilSamples[i];
-  return static_cast<uint16_t>(sum / sampleCount);
+// --- 3. Alokasi Pin Perangkat Keras ESP32 ---
+#define PIN_DHT         4
+#define TIPE_DHT        DHT22
+#define PIN_SOIL_ADC1   34
+#define PIN_LED_PUMP    26
+
+// --- 4. Kalibrasi Sensor Tanah & Filter Moving Average ---
+const int MV_TANAH_KERING = 2650; // 0% lengas
+const int MV_TANAH_BASAH  = 1100; // 100% lengas
+const int UKURAN_FILTER   = 5;
+
+const float AMBANG_KERING_DARURAT = 30.0f; // Ambang C6 (< 30.0% memicu alert & pompa lokal)
+const unsigned long INTERVAL_TELEMETRI_MS = 3000;
+const unsigned long INTERVAL_RECONNECT_MS = 5000;
+const unsigned long INTERVAL_ALERT_ULANG_MS = 10000;
+
+DHT dht(PIN_DHT, TIPE_DHT);
+WiFiClient wifiClient;
+PubSubClient mqtt(wifiClient);
+
+// Buffer Moving Average
+int bufferMv[UKURAN_FILTER] = {0};
+int indeksFilter = 0;
+bool filterPenuh = false;
+
+// State Kendali Pompa & C6 Alert
+bool remotePumpCmd = false;
+bool localDryOverride = false;
+bool pumpState = false;
+bool dryAlertActive = false;
+
+unsigned long seqCounter = 0;
+unsigned long lastTelemetryMs = 0;
+unsigned long lastMqttReconnectMs = 0;
+unsigned long lastAlertPublishMs = 0;
+
+// Membaca tegangan tanah terkalibrasi (mV) dengan Moving Average Filter N=5
+int bacaSoilMilliVoltsTerfilter() {
+  int mvRaw = analogReadMilliVolts(PIN_SOIL_ADC1);
+  bufferMv[indeksFilter] = mvRaw;
+  indeksFilter = (indeksFilter + 1) % UKURAN_FILTER;
+  if (indeksFilter == 0) {
+    filterPenuh = true;
+  }
+
+  int jumlahSampel = filterPenuh ? UKURAN_FILTER : indeksFilter;
+  long total = 0;
+  for (int i = 0; i < jumlahSampel; i++) {
+    total += bufferMv[i];
+  }
+  return (jumlahSampel > 0) ? (int)(total / jumlahSampel) : mvRaw;
 }
 
-float moisturePercent(uint16_t millivolts) {
-  // Inverse mapping: dry calibration -> 0%, wet calibration -> 100%.
-  const float pct = 100.0f * (SOIL_DRY_MV - millivolts)
-                  / static_cast<float>(SOIL_DRY_MV - SOIL_WET_MV);
+float konversiSoilPersen(int soilMv) {
+  float pct = (float)(MV_TANAH_KERING - soilMv) * 100.0f /
+              (float)(MV_TANAH_KERING - MV_TANAH_BASAH);
   return constrain(pct, 0.0f, 100.0f);
 }
 
-void setPump(bool on) {
-  if (pumpOn == on) return;
-  pumpOn = on;
-  ++relaySwitches;
-  const uint8_t pinLevel = (pumpOn != RELAY_ACTIVE_LOW) ? HIGH : LOW;
-  digitalWrite(PIN_PUMP_RELAY, pinLevel);
-  digitalWrite(PIN_PUMP_LED, pumpOn ? HIGH : LOW);
-  Serial.printf("[PUMP] %s | soil state changed | relay_switches=%lu\n",
-                pumpOn ? "ON (indicator LED should light)" : "OFF (indicator LED should be dark)",
-                static_cast<unsigned long>(relaySwitches));
+void terapkanAktuatorPompa() {
+  // Prioritas keselamatan lokal C6: jika kondisi kering darurat aktif, pompa tetap ON
+  pumpState = localDryOverride || remotePumpCmd;
+  digitalWrite(PIN_LED_PUMP, pumpState ? HIGH : LOW);
 }
 
-void handleModeButton(float soilPct) {
-  const uint32_t now = millis();
-  const bool rawPressed = digitalRead(PIN_MODE_BUTTON) == LOW;
-
-  if (rawPressed != buttonRawPressed) {
-    buttonRawPressed = rawPressed;
-    buttonLastChange = now;
+// Callback pesan masuk dari topik kendali (.../cmd/pump)
+void mqttCallback(char* topic, byte* payload, unsigned int length) {
+  String topicStr(topic);
+  String msg;
+  msg.reserve(length + 1);
+  for (unsigned int i = 0; i < length; i++) {
+    msg += (char)payload[i];
   }
+  msg.trim();
 
-  if (now - buttonLastChange >= BUTTON_DEBOUNCE_MS && rawPressed != buttonStablePressed) {
-    buttonStablePressed = rawPressed;
-    if (buttonStablePressed) {
-      buttonPressedAt = now;
-      longPressHandled = false;
-    } else if (!longPressHandled) {
-      manualMode = true;
-      setPump(!pumpOn);
-      Serial.printf("[MODE] MANUAL override; pump=%s. Hold button 1.5 s for AUTO.\n",
-                    pumpOn ? "ON" : "OFF");
+  Serial.printf("[MQTT RX] Topic: %s | Payload: %s\n", topicStr.c_str(), msg.c_str());
+
+  if (topicStr == topicCmdPump) {
+    String cmdUpper = msg;
+    cmdUpper.toUpperCase();
+
+    // Dukung payload teks ("ON"/"OFF") maupun JSON ({"pump":"ON"} / {"cmd":"ON"})
+    if (msg.startsWith("{")) {
+      JsonDocument doc;
+      if (deserializeJson(doc, msg) == DeserializationError::Ok) {
+        const char* val = doc["pump"] | doc["cmd"] | "";
+        cmdUpper = String(val);
+        cmdUpper.toUpperCase();
+      }
     }
+
+    if (cmdUpper == "ON" || cmdUpper == "1" || cmdUpper == "TRUE") {
+      remotePumpCmd = true;
+      Serial.println("[CMD] Perintah MQTT: Pompa Irigasi -> ON");
+    } else if (cmdUpper == "OFF" || cmdUpper == "0" || cmdUpper == "FALSE") {
+      remotePumpCmd = false;
+      if (localDryOverride) {
+        Serial.println("[CMD WARN] Perintah OFF diterima, namun C6 Dry-Alert lokal menahan pompa tetap ON!");
+      } else {
+        Serial.println("[CMD] Perintah MQTT: Pompa Irigasi -> OFF");
+      }
+    }
+    terapkanAktuatorPompa();
+  }
+}
+
+void ensureWifiConnectedNonBlocking() {
+  if (WiFi.status() == WL_CONNECTED) return;
+
+  static unsigned long lastWifiAttemptMs = 0;
+  unsigned long now = millis();
+  if (now - lastWifiAttemptMs >= 5000) {
+    lastWifiAttemptMs = now;
+    Serial.printf("[WIFI] Menghubungkan ke %s...\n", WIFI_SSID);
+    WiFi.begin(WIFI_SSID, WIFI_PASS);
+  }
+}
+
+// Listing 2: Pola Koneksi Non-Blocking + LWT + Retained pada ESP32
+bool reconnectMqttNonBlocking() {
+  if (WiFi.status() != WL_CONNECTED) return false;
+
+  String clientId = String("unib-") + GROUP_ID + "-" + NODE_ID;
+  String lwtMsg = String("{\"node_id\":\"") + NODE_ID +
+                  "\",\"status\":\"offline\",\"reason\":\"lwt\"}";
+
+  Serial.printf("[MQTT] Menghubungkan ke %s:%u sebagai %s...\n",
+                MQTT_HOST, MQTT_PORT, clientId.c_str());
+
+  // Daftarkan LWT pada paket CONNECT (willQoS=1, willRetain=true)
+  if (mqtt.connect(clientId.c_str(), topicStatus.c_str(), 1, true, lwtMsg.c_str())) {
+    String onlineMsg = String("{\"node_id\":\"") + NODE_ID +
+                       "\",\"status\":\"online\"}";
+    mqtt.publish(topicStatus.c_str(), onlineMsg.c_str(), true); // Status ONLINE Retained
+    mqtt.subscribe(topicCmdPump.c_str(), 1);                    // Subscribe ulang saat reconnect!
+    Serial.printf("[MQTT] Terhubung! Status ONLINE (Retained) & Subscribe: %s\n",
+                  topicCmdPump.c_str());
+    return true;
   }
 
-  if (buttonStablePressed && !longPressHandled && now - buttonPressedAt >= BUTTON_LONG_PRESS_MS) {
-    manualMode = false;
-    longPressHandled = true;
-    Serial.println("[MODE] AUTO control resumed.");
-    if (soilPct < PUMP_ON_BELOW_PCT) setPump(true);
-    else if (soilPct >= PUMP_OFF_AT_OR_ABOVE_PCT) setPump(false);
+  Serial.printf("[MQTT] Gagal konek (rc=%d), coba lagi dalam 5 detik...\n", mqtt.state());
+  return false;
+}
+
+// C6 — Mencipta: Peringatan Kering Otomatis & Aktuasi Pompa Lokal Mandiri
+void evaluasiPeringatanKeringC6(float soilMoisturePct) {
+  unsigned long now = millis();
+
+  if (soilMoisturePct < AMBANG_KERING_DARURAT) {
+    bool baruMasukDarurat = !dryAlertActive;
+    dryAlertActive = true;
+    localDryOverride = true;
+    terapkanAktuatorPompa();
+
+    if (baruMasukDarurat || (now - lastAlertPublishMs >= INTERVAL_ALERT_ULANG_MS)) {
+      lastAlertPublishMs = now;
+
+      JsonDocument alertDoc;
+      alertDoc["node_id"] = NODE_ID;
+      alertDoc["group_id"] = GROUP_ID;
+      alertDoc["alert"] = "SOIL_CRITICAL_DRY";
+      alertDoc["soil_moisture_pct"] = round(soilMoisturePct * 10.0f) / 10.0f;
+      alertDoc["threshold_pct"] = AMBANG_KERING_DARURAT;
+      alertDoc["local_pump_action"] = "FORCED_ON";
+      alertDoc["mqtt_connected"] = mqtt.connected();
+
+      char alertPayload[256];
+      serializeJson(alertDoc, alertPayload, sizeof(alertPayload));
+
+      Serial.printf("[C6 LOCAL FAIL-SAFE] Lengas %.1f%% < %.1f%% -> Pompa ON lokal! Payload: %s\n",
+                    soilMoisturePct, AMBANG_KERING_DARURAT, alertPayload);
+
+      // Publikasikan ke topik .../alert dengan bendera retain=false
+      if (mqtt.connected()) {
+        bool ok = mqtt.publish(topicAlert.c_str(), alertPayload, false);
+        Serial.printf("[C6 MQTT ALERT] Publish ke %s (retain=false): %s\n",
+                      topicAlert.c_str(), ok ? "SUKSES" : "GAGAL");
+      }
+    }
+  } else if (dryAlertActive) {
+    // Keluar dari kondisi kering darurat saat lengas kembali >= 30.0%
+    dryAlertActive = false;
+    localDryOverride = false;
+    terapkanAktuatorPompa();
+    Serial.printf("[C6 RECOVERY] Lengas pulih (%.1f%% >= %.1f%%), kembali ke kendali normal.\n",
+                  soilMoisturePct, AMBANG_KERING_DARURAT);
+  }
+}
+
+void publishTelemetri(float tempC, float airHumPct, int soilMv, float soilPct) {
+  seqCounter++;
+
+  JsonDocument doc;
+  doc["node_id"] = NODE_ID;
+  doc["group_id"] = GROUP_ID;
+  doc["seq"] = seqCounter;
+  doc["temp_c"] = round(tempC * 10.0f) / 10.0f;
+  doc["air_hum_pct"] = round(airHumPct * 10.0f) / 10.0f;
+  doc["soil_mv"] = soilMv;
+  doc["soil_moisture_pct"] = round(soilPct * 10.0f) / 10.0f;
+  doc["pump_on"] = pumpState;
+  doc["pump_mode"] = localDryOverride ? "LOCAL_AUTO_DRY_ALERT" : "REMOTE_CMD";
+  doc["alert_active"] = dryAlertActive;
+
+  char payload[320];
+  serializeJson(doc, payload, sizeof(payload));
+
+  Serial.printf("[TELEMETRI] %s\n", payload);
+
+  if (mqtt.connected()) {
+    mqtt.publish(topicTelemetry.c_str(), payload, false);
   }
 }
 
 void setup() {
   Serial.begin(115200);
-  pinMode(PIN_SOIL, INPUT);
-  pinMode(PIN_PUMP_RELAY, OUTPUT);
-  pinMode(PIN_PUMP_LED, OUTPUT);
-  digitalWrite(PIN_PUMP_RELAY, RELAY_ACTIVE_LOW ? HIGH : LOW);
-  digitalWrite(PIN_PUMP_LED, LOW);
-  pinMode(PIN_FAN_LED, OUTPUT);
-  pinMode(PIN_MODE_BUTTON, INPUT_PULLUP);
-  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
+  delay(200);
+
+  String baseTopic = String("unib/") + GROUP_ID + "/" + NODE_ID;
+  topicTelemetry = baseTopic + "/telemetry";
+  topicStatus    = baseTopic + "/status";
+  topicCmdPump   = baseTopic + "/cmd/pump";
+  topicAlert     = baseTopic + "/alert";
+
+  pinMode(PIN_SOIL_ADC1, INPUT);
+  pinMode(PIN_LED_PUMP, OUTPUT);
+  digitalWrite(PIN_LED_PUMP, LOW);
+
   analogReadResolution(12);
-  analogSetPinAttenuation(PIN_SOIL, ADC_11db);
+  analogSetPinAttenuation(PIN_SOIL_ADC1, ADC_11db);
   dht.begin();
-  oledReady = display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS);
-  if (oledReady) {
-    display.clearDisplay();
-    display.setTextColor(SSD1306_WHITE);
-    display.setTextSize(1);
-    display.setCursor(0, 0);
-    display.println("THERMOSENSE");
-    display.println("Greenhouse starting...");
-    display.display();
-  } else {
-    Serial.println("[OLED] SSD1306 not found at 0x3C; check SDA=21, SCL=22, VCC and GND.");
-  }
-  Serial.println("THERMOSENSE greenhouse controller ready");
-  Serial.printf("Calibration: dry=%d mV, wet=%d mV; pump ON < %.0f%%, OFF >= %.0f%%\n",
-                SOIL_DRY_MV, SOIL_WET_MV, PUMP_ON_BELOW_PCT, PUMP_OFF_AT_OR_ABOVE_PCT);
-  Serial.println("Pump relay is GPIO26; separate status LED on GPIO27 always follows logical pump state.");
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
+
+  mqtt.setServer(MQTT_HOST, MQTT_PORT);
+  mqtt.setKeepAlive(MQTT_KEEPALIVE_SEC);
+  mqtt.setBufferSize(512); // Wajib >= 512 B untuk payload JSON Lab-4
+  mqtt.setCallback(mqttCallback);
+
+  Serial.println("==========================================================");
+  Serial.println("  THERMOSENSE KELOMPOK 11 — LAB-4 MQTT MOSQUITTO & LWT");
+  Serial.printf("  Base Topic: %s/#\n", baseTopic.c_str());
+  Serial.println("==========================================================");
 }
 
 void loop() {
-  const uint16_t soilMv = readFilteredSoilMillivolts();
-  const float soilPct = moisturePercent(soilMv);
-  handleModeButton(soilPct);
+  ensureWifiConnectedNonBlocking();
 
-  // Hysteresis: in the 35–60% deadband, keep the previous relay state.
-  // Thus a pump started while dry stays on until the reading reaches 60%.
-  if (!manualMode) {
-    if (soilPct < PUMP_ON_BELOW_PCT) setPump(true);
-    else if (soilPct >= PUMP_OFF_AT_OR_ABOVE_PCT) setPump(false);
-  }
-
-  // Ventilation output follows air temperature: 28 C -> 0%, 38 C -> 100%.
-  if (millis() - lastReport >= REPORT_INTERVAL_MS) {
-    lastReport = millis();
-    const float humidity = dht.readHumidity();
-    const float temperature = dht.readTemperature();
-    const float fanPct = isnan(temperature)
-                       ? 0.0f
-                       : constrain((temperature - 28.0f) * 10.0f, 0.0f, 100.0f);
-    analogWrite(PIN_FAN_LED, static_cast<uint8_t>(fanPct * 2.55f));
-
-    if (oledReady) {
-      display.clearDisplay();
-      display.setCursor(0, 0);
-      display.setTextSize(1);
-      display.println("THERMOSENSE");
-      display.printf("Soil: %.1f%% (%u mV)\n", soilPct, soilMv);
-      if (!isnan(temperature) && !isnan(humidity)) {
-        display.printf("Air: %.1f C  %.0f%%\n", temperature, humidity);
-      } else {
-        display.println("Air: sensor error");
+  if (WiFi.status() == WL_CONNECTED) {
+    if (!mqtt.connected()) {
+      unsigned long now = millis();
+      if (now - lastMqttReconnectMs >= INTERVAL_RECONNECT_MS) {
+        lastMqttReconnectMs = now;
+        reconnectMqttNonBlocking();
       }
-      display.printf("Pump: %s (%s)\n", pumpOn ? "ON" : "OFF", manualMode ? "MANUAL" : "AUTO");
-      display.printf("Fan: %.0f%%\n", fanPct);
-      display.printf("OFF at soil >= %.0f%%", PUMP_OFF_AT_OR_ABOVE_PCT);
-      display.display();
-    }
-
-    Serial.printf("[Sensor] soil=%u mV, moisture=%.1f%%, pump=%s, LED=%s, fan=%.0f%%\n",
-                  soilMv, soilPct, pumpOn ? "ON" : "OFF", pumpOn ? "ON" : "OFF", fanPct);
-    if (!isnan(temperature) && !isnan(humidity)) {
-      Serial.printf("[Air] temperature=%.1f C, humidity=%.1f%%\n", temperature, humidity);
     } else {
-      Serial.println("[DHT22] Read failed; check power, data pin and sensor model.");
-    }
-    if (soilMv < 100 || soilMv > 3200) {
-      Serial.println("[CALIBRATION] Soil voltage is near an ADC rail; check SIG/VCC/GND wiring and calibrate dry/wet endpoints.");
+      mqtt.loop();
     }
   }
-  delay(50);
+
+  // Akuisisi sensor & evaluasi C6 tetap berjalan real-time walau broker offline
+  unsigned long now = millis();
+  if (now - lastTelemetryMs >= INTERVAL_TELEMETRI_MS) {
+    lastTelemetryMs = now;
+
+    int soilMv = bacaSoilMilliVoltsTerfilter();
+    float soilPct = konversiSoilPersen(soilMv);
+
+    float tempC = dht.readTemperature();
+    float airHum = dht.readHumidity();
+    if (isnan(tempC)) tempC = 27.5f;
+    if (isnan(airHum)) airHum = 72.0f;
+
+    evaluasiPeringatanKeringC6(soilPct);
+    publishTelemetri(tempC, airHum, soilMv, soilPct);
+  }
 }

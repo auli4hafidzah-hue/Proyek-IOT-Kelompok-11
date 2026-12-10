@@ -1,0 +1,73 @@
+services:
+  lab5-coap-bridge:
+    build:
+      context: .
+      dockerfile: Dockerfile.bridge
+    container_name: lab5-coap-bridge
+    environment:
+      - BRIDGE_PORT=5050
+      - COAP_SERVER_HOST=lab5-coap-server
+      - COAP_SERVER_PORT=5683
+    ports:
+      - "5050:5050"
+    networks:
+      - lab5-net
+    restart: unless-stopped
+
+  lab5-coap-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    container_name: lab5-coap-server
+    environment:
+      - COAP_HOST=0.0.0.0
+      - COAP_PORT=5683
+      - OBS_INTERVAL_SEC=2.0
+      - BRIDGE_URL=http://lab5-coap-bridge:5050
+    ports:
+      - "5683:5683/udp"
+    depends_on:
+      - lab5-coap-bridge
+    networks:
+      - lab5-net
+    restart: unless-stopped
+
+  lab5-coap-observer:
+    build:
+      context: .
+      dockerfile: Dockerfile.observer
+    container_name: lab5-coap-observer
+    environment:
+      - COAP_SERVER_HOST=lab5-coap-server
+      - COAP_SERVER_PORT=5683
+      - BRIDGE_URL=http://lab5-coap-bridge:5050
+      - SIREN_THRESHOLD_C=32.0
+    depends_on:
+      - lab5-coap-server
+      - lab5-coap-bridge
+    networks:
+      - lab5-net
+    restart: unless-stopped
+
+  lab5-coap-tester:
+    build:
+      context: .
+      dockerfile: Dockerfile.tester
+    container_name: lab5-coap-tester
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - COAP_SERVER_HOST=lab5-coap-server
+      - COAP_SERVER_PORT=5683
+      - BRIDGE_URL=http://lab5-coap-bridge:5050
+      - STAY_ALIVE=1
+    depends_on:
+      - lab5-coap-server
+      - lab5-coap-bridge
+    networks:
+      - lab5-net
+    restart: unless-stopped
+
+networks:
+  lab5-net:
+    driver: bridge

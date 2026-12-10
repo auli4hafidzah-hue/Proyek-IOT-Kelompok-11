@@ -1,0 +1,6 @@
+FROM python:3.12-alpine
+RUN apk add --no-cache iproute2 bash py3-pillow
+WORKDIR /app
+COPY coap_proto.py coap_tester.py coap_qos_benchmark.py analyze_lab5_c3.py run_tc_netem_lab5.sh ./
+RUN chmod +x run_tc_netem_lab5.sh
+CMD ["python", "-u", "coap_tester.py"]

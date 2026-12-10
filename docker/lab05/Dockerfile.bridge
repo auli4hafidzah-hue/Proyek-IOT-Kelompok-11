@@ -1,0 +1,5 @@
+FROM python:3.12-alpine
+WORKDIR /app
+COPY coap_proto.py coap_bridge.py ./
+EXPOSE 5050
+CMD ["python", "-u", "coap_bridge.py"]
